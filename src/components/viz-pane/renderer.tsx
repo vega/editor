@@ -1,6 +1,8 @@
 import React, {useCallback, useEffect, useMemo, useRef} from 'react';
 import Split from 'react-split';
-import {version as VG_VERSION} from 'vega';
+// import {version as VG_VERSION} from 'vega';
+import * as vega from 'vega';
+
 import {version as VL_VERSION} from 'vega-lite';
 import {version as TOOLTIP_VERSION} from 'vega-tooltip';
 
@@ -158,7 +160,7 @@ const VizPane: React.FC<VizPaneProps> = (props) => {
         </ErrorBoundary>
       </div>
       <div className="versions">
-        Vega {VG_VERSION}, Vega-Lite {VL_VERSION}, Vega-Tooltip {TOOLTIP_VERSION}, Editor {COMMIT_HASH.slice(0, 7)},{' '}
+        Vega {vega.version}, Vega-Lite {VL_VERSION}, Vega-Tooltip {TOOLTIP_VERSION}, Editor {COMMIT_HASH.slice(0, 7)},{' '}
         {RENDERER_LABELS[renderer]} renderer
       </div>
     </div>
