@@ -1,6 +1,7 @@
 import React from 'react';
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {renderApp} from '../setup';
+import {AppContextProvider} from '../../src/context/app-context';
 import SidebarRenderer from '../../src/components/sidebar/renderer';
 
 describe('Settings Component', () => {
@@ -102,6 +103,7 @@ describe('Settings Component', () => {
         setBackgroundColor={vi.fn()}
         setExpressionInterpreter={vi.fn()}
       />,
+      {wrapper: AppContextProvider},
     );
 
     fireEvent.click(screen.getByLabelText('WebGPU'));
