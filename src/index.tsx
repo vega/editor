@@ -1,12 +1,17 @@
 import * as React from 'react';
 import {createRoot} from 'react-dom/client';
 import {HashRouter} from 'react-router-dom';
-import * as vega from 'vega';
+// import * as vega from 'vega';
 import * as vegaLite from 'vega-lite';
 
 import AppShell from './components/app-shell';
 import {AppContextProvider} from './context/app-context';
 import setupMonaco from './utils/monaco';
+
+// import vega from 'https://cdn.jsdelivr.net/npm/vega@6.4.2/+esm'
+// import vega from 'vega';
+import * as vega from 'vega';
+
 console.log('Vega Editor initializing...');
 
 if (typeof window !== 'undefined') {

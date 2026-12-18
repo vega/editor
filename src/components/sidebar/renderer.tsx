@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useRef} from 'react';
 import Select from 'react-select';
 import {RENDERER_LABELS} from '../../constants/index.js';
+import VegaVersion from './vega-version.js';
 import './index.css';
 
 /**
@@ -136,6 +137,7 @@ const Sidebar: React.FC<SidebarProps> = (props) => {
 
   return (
     <div className="settings">
+      <VegaVersion />
       <div className="renderer-container">
         <span>Renderer:</span>
         <div className="renderer-options">{renderers}</div>
