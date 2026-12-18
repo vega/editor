@@ -73,7 +73,7 @@ export async function loadVegaRelease(version: string): Promise<VegaRuntime> {
   const base = `https://cdn.jsdelivr.net/npm/vega@${version}`;
   const [vega, response] = await Promise.all([
     // 5.16.0 shipped a global script without AMD support so dynamically import instead
-    version === '5.16.0' ? import(`${base}/+esm`) : loadBundle(`${base}/build/vega.min.js`),
+    version === '5.16.0' ? import(`/* @vite-ignore */ ${base}/+esm`) : loadBundle(`${base}/build/vega.min.js`),
     fetch(`${base}/build/vega-schema.json`, {signal: AbortSignal.timeout(timeout)}),
   ]);
   if (!response.ok || vega.version !== version || !vega.View || !vega.parse) {
