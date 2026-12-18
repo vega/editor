@@ -8,7 +8,7 @@ export function useVegaRuntime() {
   const [release, setRelease] = useState<VegaRuntime | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const request = useRef(0);
+  const request = useRef(0); // nonce to ensure version request validity
   const active = release ?? base;
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export function useVegaRuntime() {
   }, []);
 
   async function selectVersion(version: string | null) {
-    const id = ++request.current;
+    const id = request.current++;
     setError(null);
     setLoading(version);
     if (version === null) {

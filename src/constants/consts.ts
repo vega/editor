@@ -31,8 +31,8 @@ export const SCHEMA = {
   [Mode.VegaLite]: 'https://vega.github.io/schema/vega-lite/v6.json',
 };
 
-export const VEGA_START_SPEC = `{
-  "$schema": "${SCHEMA.vega}"
+export const vegaStartSpec = (schemaUrl: string) => `{
+  "$schema": "${schemaUrl}"
 }`;
 
 export const VEGA_LITE_START_SPEC = `{

@@ -20,6 +20,25 @@
   }
 }
 
+.vega-version {
+  margin-bottom: 24px;
+}
+
+.vega-version label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.vega-version p {
+  margin: 8px 0 0;
+  font-size: small;
+  color: var(--extra-dark-gray-color);
+}
+
+.vega-version [role="alert"] {
+  color: var(--strong-color);
+}
+
 .select-container {
   display: flex;
   align-items: center;
