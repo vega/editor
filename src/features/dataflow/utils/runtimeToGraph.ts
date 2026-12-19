@@ -28,6 +28,7 @@ export function runtimeToGraph(runtime: Runtime): Graph {
 function addRuntime(graph: Graph, runtime: Runtime): void {
   runtime.bindings.forEach((b) => addBinding(graph, b));
   addFlow(graph, runtime, undefined);
+  addDataSourceEdges(graph);
 }
 
 function addFlow(graph: Graph, {streams, operators, updates}: Subflow, parent: ID | undefined): void {
@@ -120,6 +121,25 @@ function addData(graph: Graph, id: ID, data: BaseOperator['data'], parent: ID | 
       });
       associateNode(graph, datasetStageNodeID, id);
       addEdge(graph, {source: datasetStageNodeID, target: id});
+    }
+  }
+}
+
+// A data set with a `source` starts with a relay fed by the source data set's output operator: link their stage nodes.
+function addDataSourceEdges(graph: Graph): void {
+  const stagesOf = (opID: string, stage: string): string[] =>
+    graph.nodes[opID].incoming.filter((i) => graph.nodes[i].type === 'data' && graph.nodes[i].label === stage);
+  for (const [id, node] of Object.entries(graph.nodes)) {
+    if (node.type !== 'operator' || node.label !== 'relay') {
+      continue;
+    }
+    const targets = stagesOf(id, 'input');
+    for (const upstream of node.incoming.filter((i) => graph.nodes[i].type === 'operator')) {
+      for (const source of stagesOf(upstream, 'output')) {
+        for (const target of targets) {
+          addEdge(graph, {source, target, label: 'source'});
+        }
+      }
     }
   }
 }
