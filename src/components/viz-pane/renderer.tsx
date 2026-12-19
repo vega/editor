@@ -1,8 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef} from 'react';
 import Split from 'react-split';
-// import {version as VG_VERSION} from 'vega';
-import * as vega from 'vega';
-
 import {version as VL_VERSION} from 'vega-lite';
 import {version as TOOLTIP_VERSION} from 'vega-tooltip';
 
@@ -42,7 +39,8 @@ interface VizPaneProps {
 
 const VizPane: React.FC<VizPaneProps> = (props) => {
   const initialSetupDone = useRef(false);
-  const {state, setState} = useAppContext();
+  const {state, setState, vegaRuntime} = useAppContext();
+  const {vega} = vegaRuntime.active;
   const renderer = effectiveRenderer(state.renderer, useWebGPU());
   useEffect(() => {
     if (props.logs && !initialSetupDone.current) {

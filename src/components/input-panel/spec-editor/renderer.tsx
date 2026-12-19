@@ -30,7 +30,8 @@ const EditorWithNavigation: React.FC<{
   updateVegaLiteSpec: (spec: string, config?: string) => void;
   updateVegaSpec: (spec: string, config?: string) => void;
 }> = (props) => {
-  const {state} = useAppContext();
+  const {state, vegaRuntime} = useAppContext();
+  const {schemaUrl} = vegaRuntime.active;
   const {mode, editorString, decorations, manualParse, parse, sidePaneItem, configEditorString} = state;
 
   const [currentDecorationIds, setCurrentDecorationIds] = useState<string[]>([]);
@@ -41,8 +42,8 @@ const EditorWithNavigation: React.FC<{
 
   // Monaco calls `onMount` once, with the handler from the first render, so the
   // editor actions registered there read the current mode and route from here.
-  const latestRef = useRef({mode, pathname: location.pathname});
-  latestRef.current = {mode, pathname: location.pathname};
+  const latestRef = useRef({mode, pathname: location.pathname, schemaUrl});
+  latestRef.current = {mode, pathname: location.pathname, schemaUrl};
 
   const updateSpec = useCallback(
     (spec: string, config: string = undefined) => {
@@ -158,7 +159,7 @@ const EditorWithNavigation: React.FC<{
           let spec = parseJSONC(editor.getValue());
           if (spec.$schema === undefined) {
             spec = {
-              $schema: SCHEMA[Mode.Vega],
+              $schema: latestRef.current.schemaUrl,
               ...spec,
             };
             if (confirm('Adding schema URL will format the specification too.')) {
