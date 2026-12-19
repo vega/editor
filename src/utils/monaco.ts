@@ -5,18 +5,12 @@ import {mergeDeep} from 'vega-lite';
 import addMarkdownProps from './markdownProps.js';
 
 import vegaLiteSchema from 'vega-lite/vega-lite-schema.json';
-import vegaSchema from 'vega/vega-schema.json';
 
 import {loader} from '@monaco-editor/react';
 
-addMarkdownProps(vegaSchema);
 addMarkdownProps(vegaLiteSchema);
 
-const schemas = [
-  {
-    schema: vegaSchema,
-    uri: 'https://vega.github.io/schema/vega/v6.json',
-  },
+const vegaLiteSchemas = [
   {
     schema: vegaLiteSchema,
     uri: 'https://vega.github.io/schema/vega-lite/v6.json',
@@ -36,26 +30,33 @@ const schemas = [
     }),
     uri: 'https://vega.github.io/schema/vega-lite/v6.json#Config',
   },
-  {
-    schema: {
-      $schema: 'http://json-schema.org/draft-06/schema#',
-      type: 'object',
-    },
-    uri: 'https://vega.github.io/schema/vega/v6.json#Config',
-  },
 ];
 
-export default async function setupMonaco() {
-  const monaco = await loader.init();
+let jsonDefaults: typeof Monaco.json.jsonDefaults;
+let diagnostics: Parameters<typeof jsonDefaults.setDiagnosticsOptions>[0];
 
-  monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
+export function setVegaSchema(schema: object, uri: string) {
+  addMarkdownProps(schema);
+  diagnostics = {
     comments: 'warning',
     trailingCommas: 'warning',
     enableSchemaRequest: true,
-    schemas,
+    schemas: [
+      ...vegaLiteSchemas,
+      {schema, uri},
+      {schema: {$schema: 'http://json-schema.org/draft-06/schema#', type: 'object'}, uri: `${uri}#Config`},
+    ],
     validate: true,
-  });
+  };
+  jsonDefaults?.setDiagnosticsOptions(diagnostics);
+}
 
+export default async function setupMonaco() {
+  const monaco = await loader.init();
+  jsonDefaults = monaco.languages.json.jsonDefaults;
+  if (diagnostics) {
+    jsonDefaults.setDiagnosticsOptions(diagnostics);
+  }
   monaco.languages.json.jsonDefaults.setModeConfiguration({
     documentFormattingEdits: false,
     documentRangeFormattingEdits: false,
