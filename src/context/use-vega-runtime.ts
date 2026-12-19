@@ -32,7 +32,7 @@ export function useVegaRuntime() {
   }, []);
 
   async function selectVersion(version: string | null) {
-    const id = request.current++;
+    const id = ++request.current;
     setError(null);
     setLoading(version);
     if (version === null) {
@@ -41,7 +41,9 @@ export function useVegaRuntime() {
     }
     try {
       const next = await loadVegaRelease(version);
-      if (id === request.current) setRelease(next);
+      if (id === request.current) {
+        setRelease(next);
+      }
     } catch (cause) {
       if (id === request.current) {
         console.error(cause);
