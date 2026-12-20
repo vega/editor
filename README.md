@@ -41,16 +41,14 @@ The editor is useful for testing if you are involved in Vega and Vega-Lite devel
 For example, to link Vega, run
 
 ```bash
-cd VEGA_DIR
-npm link
-
-cd VEGA_LITE_DIR
+cd VEGA_DIR/packages/vega
 npm link
 
 cd VEGA_EDITOR_DIR
 npm link vega
-npm link vega-lite
 ```
+
+Restart the development server after linking. The version pickers (in Settings) mark a linked Vega or Vega-Lite checkout as **local** and select it by default. You can switch to a published release and back while working on the same spec.
 
 The Vega editor supports [React Developer Tools](https://github.com/facebook/react-devtools) and [Redux DevTools](https://github.com/zalmoxisus/redux-devtools-extension).
 

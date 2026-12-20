@@ -52,7 +52,7 @@ function addOperator(graph: Graph, {id, type, params, ...rest}: Operator, parent
   delete rest['refs'];
 
   if ('update' in rest) {
-    addParam(graph, id, 'update', rest.update.code);
+    addExpression(graph, id, 'update', rest.update);
     delete rest['update'];
   }
   if (rest.parent !== undefined) {
@@ -188,14 +188,18 @@ function addOperatorParameter(graph: Graph, id: ID, k: string, v: Parameter | Ob
     return true;
   }
   if ('$expr' in v) {
-    addParam(graph, id, k, v.$expr.code);
-    for (const [label, {$ref}] of Object.entries(v.$params)) {
+    addExpression(graph, id, k, v.$expr);
+    for (const [label, {$ref}] of Object.entries(v.$params ?? {})) {
       addEdge(graph, {source: $ref, target: id, label: `${k}.${label}`});
     }
     return true;
   }
   if ('$encode' in v) {
     for (const [stage, {$expr}] of Object.entries(v.$encode)) {
+      if (typeof $expr === 'string') {
+        addExpression(graph, id, `encode.${stage}`, $expr);
+        continue;
+      }
       // Assumes that the marktype is the same in all stages
       addParam(graph, id, 'encode marktype', $expr.marktype);
       // Add each stage as a param, mapping each channel to its value
@@ -222,7 +226,7 @@ function addUpdate(graph: Graph, {source, target, update, options}: Update, inde
     addParam(graph, id, 'force', 'true');
   }
   if (update && typeof update === 'object' && '$expr' in update) {
-    addParam(graph, id, 'value', update.$expr.code);
+    addExpression(graph, id, 'value', update.$expr);
     for (const [k, v] of Object.entries(update.$params ?? {})) {
       const paramID = v.$ref;
       associateNode(graph, id, paramID);
@@ -282,7 +286,7 @@ function addStream(graph: Graph, stream: Stream, parent: ID) {
     addParam(graph, id, 'throttle', stream.throttle.toString());
   }
   if (stream.filter) {
-    addParam(graph, id, 'filter', stream.filter.code);
+    addExpression(graph, id, 'filter', stream.filter);
   }
 }
 // Helper function to assist in adding to the graph, taking care of denormalization, converting node IDs
@@ -335,6 +339,15 @@ function addEdge(
   };
   getNode(graph, source).outgoing.push(target);
   getNode(graph, target).incoming.push(source);
+}
+
+// Early Vega 5 releases stored entire function bodies as strings.
+function addExpression(graph: Graph, id: ID, key: string, expression: string | {code: string}): void {
+  if (typeof expression === 'string') {
+    addParam(graph, id, key, expression, false);
+  } else {
+    addParam(graph, id, key, expression.code);
+  }
 }
 
 function addParam(graph: Graph, id: ID, key: string, value: string, prettify = true): void {

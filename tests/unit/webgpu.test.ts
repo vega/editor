@@ -8,7 +8,7 @@ const loadWebGPU = async () => {
   vi.resetModules();
   vi.doMock('vega-webgpu', () => {
     imported();
-    return {};
+    return {WebGPURenderer: class {}};
   });
   return import('../../src/utils/webgpu');
 };

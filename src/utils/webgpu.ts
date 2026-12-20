@@ -1,8 +1,11 @@
 import {useEffect, useState} from 'react';
+import {CanvasHandler} from 'vega';
+import type {Vega} from './vega-runtime.js';
 import type {State} from '../constants/default-state.js';
 
 let registered: boolean | undefined;
 let registration: Promise<boolean> | undefined;
+let webgpuRenderer: typeof import('vega-webgpu').WebGPURenderer;
 
 /**
  * Registers https://github.com/vega/vega-webgpu as Vega's `webgpu` renderer, once, when this browser hands out a
@@ -16,7 +19,7 @@ export function registerWebGPURenderer(): Promise<boolean> {
     if (!(await gpu?.requestAdapter())) {
       return false;
     }
-    await import('vega-webgpu');
+    webgpuRenderer = (await import('vega-webgpu')).WebGPURenderer;
     return true;
   })()
     .catch((error) => {
@@ -28,6 +31,11 @@ export function registerWebGPURenderer(): Promise<boolean> {
       return available;
     });
   return registration;
+}
+
+// Each Vega release owns its renderer registry. Use the handler patched by vega-webgpu.
+export function installWebGPU(vega: Vega) {
+  vega.renderModule('webgpu', {renderer: webgpuRenderer, handler: CanvasHandler});
 }
 
 /** Whether the `webgpu` renderer is registered. False until the check has finished. */
