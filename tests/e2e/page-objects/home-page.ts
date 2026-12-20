@@ -78,6 +78,11 @@ export class HomePage extends BasePage {
     await this.modeSwitcher.click();
     await this.page.click(`text="${mode}"`);
     await expect(this.modeSwitcher.locator('.mode-switcher__single-value')).toHaveText(mode);
+    // The custom route replaces the previous spec after the mode label changes.
+    const schema = mode === 'Vega' ? /schema\/vega\/v/ : /schema\/vega-lite\/v/;
+    await expect(async () => {
+      expect(JSON.parse(await this.getEditorContent())).toEqual({$schema: expect.stringMatching(schema)});
+    }).toPass({timeout: 5000});
   }
 
   async getCurrentMode(): Promise<string> {
