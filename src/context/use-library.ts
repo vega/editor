@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import type {Library} from '../utils/release.js';
 
 /** Tracks which release of a library the editor uses. */
-export function useLibrary<Runtime>(library: Library<Runtime>) {
+export function useLibrary<Runtime extends {schema: object}>(library: Library<Runtime>) {
   const [base, setBase] = useState(library.defaultRuntime);
   const [release, setRelease] = useState<Runtime | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
@@ -15,7 +15,7 @@ export function useLibrary<Runtime>(library: Library<Runtime>) {
     const onUpdate = (event: Event) => {
       const {packageName, module} = (event as CustomEvent<{packageName: string; module: unknown}>).detail;
       if (packageName === library.packageName && module) {
-        setBase(library.hotReload(module));
+        setBase(library.createRuntime(module, library.defaultRuntime.schema));
       }
     };
     window.addEventListener('vega-package-hmr', onUpdate);

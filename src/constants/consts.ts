@@ -26,16 +26,11 @@ export const LAYOUT = {
   MinPaneSize: 30,
 };
 
-export const SCHEMA = {
-  [Mode.Vega]: 'https://vega.github.io/schema/vega/v6.json',
-  [Mode.VegaLite]: 'https://vega.github.io/schema/vega-lite/v6.json',
-};
-
 export const startSpec = (schemaUrl: string) => `{
   "$schema": "${schemaUrl}"
 }`;
 
-export const VEGA_LITE_START_SPEC = startSpec(SCHEMA[Mode.VegaLite]);
+export const VEGA_LITE_START_SPEC = startSpec('https://vega.github.io/schema/vega-lite/v6.json');
 
 export type View = vega.View;
 

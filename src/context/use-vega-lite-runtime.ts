@@ -1,9 +1,9 @@
 import {useEffect} from 'react';
 import {
+  createRuntime,
   defaultRuntime,
   isSupportedVersion,
   loadVegaLiteRelease,
-  VegaLite,
   VegaLiteRuntime,
 } from '../utils/vega-lite-runtime.js';
 import type {Library} from '../utils/release.js';
@@ -19,7 +19,7 @@ const library: Library<VegaLiteRuntime> = {
   isSupportedVersion,
   getVersion: ({vegaLite}) => vegaLite.version,
   loadRelease: (version) => loadVegaLiteRelease(version),
-  hotReload: (vegaLite: VegaLite) => ({...defaultRuntime, vegaLite}),
+  createRuntime,
 };
 
 export function useVegaLiteRuntime() {

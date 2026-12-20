@@ -2,9 +2,9 @@ import React, {useEffect, useState} from 'react';
 import Select from 'react-select';
 import type {useLibrary} from '../../context/use-library.js';
 
-type Props<Runtime> = ReturnType<typeof useLibrary<Runtime>>;
+type Props<Runtime extends {schema: object}> = ReturnType<typeof useLibrary<Runtime>>;
 
-export default function VersionPicker<Runtime>(props: Props<Runtime>) {
+export default function VersionPicker<Runtime extends {schema: object}>(props: Props<Runtime>) {
   const {library, active, base, loading, error, selectVersion} = props;
   const {label, packageName, linked, fallbackVersions, isSupportedVersion, getVersion} = library;
   const [opened, setOpened] = useState(false);

@@ -1,8 +1,13 @@
 import {useEffect} from 'react';
-import {defaultRuntime, isSupportedVersion, loadVegaRelease, Vega, VegaRuntime} from '../utils/vega-runtime.js';
+import {
+  createRuntime,
+  defaultRuntime,
+  isSupportedVersion,
+  loadVegaRelease,
+  VegaRuntime,
+} from '../utils/vega-runtime.js';
 import type {Library} from '../utils/release.js';
 import {setVegaSchema} from '../utils/monaco.js';
-import addProjections from '../utils/addProjections.js';
 import {useLibrary} from './use-library.js';
 
 const library: Library<VegaRuntime> = {
@@ -14,10 +19,7 @@ const library: Library<VegaRuntime> = {
   isSupportedVersion,
   getVersion: ({vega}) => vega.version,
   loadRelease: (version) => loadVegaRelease(version),
-  hotReload: (vega: Vega) => {
-    addProjections(vega.projection);
-    return {...defaultRuntime, vega};
-  },
+  createRuntime,
 };
 
 export function useVegaRuntime() {

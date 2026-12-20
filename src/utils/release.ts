@@ -2,7 +2,7 @@ import {satisfies, valid} from 'semver';
 import {loader} from '@monaco-editor/react';
 
 /** A library whose published releases can replace the copy that ships with the editor. */
-export interface Library<Runtime> {
+export interface Library<Runtime extends {schema: object}> {
   label: string;
   packageName: string;
   linked: boolean;
@@ -12,8 +12,7 @@ export interface Library<Runtime> {
   isSupportedVersion: (version: unknown) => version is string;
   getVersion: (runtime: Runtime) => string;
   loadRelease: (version: string) => Promise<Runtime>;
-  /** Runtime for the module that Vite hot reloads from a linked checkout. */
-  hotReload: (module: any) => Runtime;
+  createRuntime: (module: any, schema: object) => Runtime;
 }
 
 // Only exact releases can become part of a module URL
@@ -26,15 +25,12 @@ export function isExactVersion(version: unknown, range: string, invalidBuilds: S
   );
 }
 
-export const releaseUrl = (packageName: string, version: string) =>
-  `https://cdn.jsdelivr.net/npm/${packageName}@${version}`;
-
 // Monaco caches failed AMD requests by module ID. Retry with a fresh ID.
 const retries = new Map<string, number>();
 const timeout = 30000;
 
 // Only retry when the user selects the failed version again.
-export async function loadBundle<Module>(url: string) {
+async function loadBundle<Module>(url: string) {
   // Load the release's self-contained bundle. Rebuilding its dependency graph with
   // +esm can mix incompatible versions of the dataflow and view packages.
   // Monaco installs an AMD loader, which the UMD bundles automatically detect.
@@ -64,10 +60,19 @@ export async function loadBundle<Module>(url: string) {
   });
 }
 
-export async function loadSchema(url: string): Promise<object> {
-  const response = await fetch(url, {signal: AbortSignal.timeout(timeout)});
-  if (!response.ok) {
-    throw new Error(`The schema ${url} is unavailable.`);
+/** Downloads the bundle and the schema of an exact release. */
+export async function fetchRelease<Module extends {version: string}>(
+  packageName: string,
+  version: string,
+  loadModule: (base: string) => Promise<Module> = (base) => loadBundle(`${base}/build/${packageName}.min.js`),
+) {
+  const base = `https://cdn.jsdelivr.net/npm/${packageName}@${version}`;
+  const [module, response] = await Promise.all([
+    loadModule(base),
+    fetch(`${base}/build/${packageName}-schema.json`, {signal: AbortSignal.timeout(timeout)}),
+  ]);
+  if (!response.ok || module.version !== version) {
+    throw new Error(`The ${packageName} ${version} module or schema is unavailable.`);
   }
-  return response.json();
+  return {module, schema: (await response.json()) as object};
 }

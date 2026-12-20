@@ -2,7 +2,7 @@ import * as vega from 'vega';
 import * as defaultVegaLite from 'vega-lite';
 import defaultSchema from 'vega-lite/vega-lite-schema.json';
 import {loader} from '@monaco-editor/react';
-import {isExactVersion, loadBundle, loadSchema, releaseUrl} from './release.js';
+import {fetchRelease, isExactVersion} from './release.js';
 import {createValidator} from './validate.js';
 
 export type VegaLite = typeof defaultVegaLite;
@@ -15,7 +15,7 @@ export function isSupportedVersion(version: unknown): version is string {
   return isExactVersion(version, '>=4.0.0', invalidBuilds);
 }
 
-function createRuntime(vegaLite: VegaLite, schema: object) {
+export function createRuntime(vegaLite: VegaLite, schema: object) {
   const major = vegaLite.version.split('.')[0];
   return {
     vegaLite,
@@ -45,14 +45,7 @@ export async function loadVegaLiteRelease(version: string): Promise<VegaLiteRunt
   if (!isSupportedVersion(version)) {
     throw new Error('Unsupported Vega-Lite version.');
   }
-  const base = releaseUrl('vega-lite', version);
   await provideDependencies();
-  const [vegaLite, schema] = await Promise.all([
-    loadBundle<VegaLite>(`${base}/build/vega-lite.min.js`),
-    loadSchema(`${base}/build/vega-lite-schema.json`),
-  ]);
-  if (vegaLite.version !== version || !vegaLite.compile) {
-    throw new Error(`The Vega-Lite ${version} module is unavailable.`);
-  }
-  return createRuntime(vegaLite, schema);
+  const {module, schema} = await fetchRelease<VegaLite>('vega-lite', version);
+  return createRuntime(module, schema);
 }
