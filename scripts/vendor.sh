@@ -12,7 +12,7 @@ cp -R node_modules/vega-datasets/data/ "$DATA"
 echo "Copy examples to '$SPEC'."
 
 # without v!
-VEGA_VERSION=$(scripts/version.sh vega)
+VEGA_VERSION=$(node -p 'require("./package.json").config.vegaCdnVersion')
 VEGA_LITE_VERSION=$(scripts/version.sh vega-lite)
 
 pushd /tmp

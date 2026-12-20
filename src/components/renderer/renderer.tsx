@@ -1,11 +1,11 @@
 import * as React from 'react';
 import {Maximize} from 'react-feather';
 import {Portal} from 'react-portal';
-import * as vega from 'vega';
+import type {Vega} from '../../utils/vega-runtime.js';
 import vegaTooltip from 'vega-tooltip';
 import {deepEqual} from 'vega-lite';
-import {KEYCODES, Mode} from '../../constants/index.js';
-import addProjections from '../../utils/addProjections.js';
+import {KEYCODES, Mode, type View} from '../../constants/index.js';
+import {installWebGPU} from '../../utils/webgpu.js';
 import {dispatchingLogger} from '../../utils/logger';
 import {Popup} from '../popup/index.js';
 import './index.css';
@@ -13,10 +13,8 @@ import {expressionInterpreter as vegaInterpreter} from 'vega-interpreter';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {useNavigate, useLocation} from 'react-router-dom';
 
-// Add additional projections
-addProjections(vega.projection);
-
 export interface RendererProps {
+  vega: Vega;
   baseURL: string;
   config: any;
   editorString: string;
@@ -39,6 +37,7 @@ export interface RendererProps {
 
 export default function Renderer(props: RendererProps) {
   const {
+    vega,
     vegaSpec,
     config,
     baseURL,
@@ -62,8 +61,10 @@ export default function Renderer(props: RendererProps) {
 
   const chartRef = useRef<HTMLDivElement>(null);
   const portalChartRef = useRef<HTMLDivElement>(null);
+  const activeView = useRef<View | null>(null);
 
   const prevPropsRef = useRef({
+    vega: null,
     vegaSpec: null,
     vegaLiteSpec: null,
     baseURL: null,
@@ -170,14 +171,15 @@ export default function Renderer(props: RendererProps) {
 
   const runAfter = useCallback(
     (df: any) => {
+      if (df !== activeView.current) return;
       const clock = df._clock;
       const values: Record<string, unknown> = {};
       const toProcess = new Set([df._runtime]);
       const processed = new Set();
       while (toProcess.size) {
         const ctx = toProcess.values().next().value;
-        if (!ctx || !ctx.nodes) continue;
         toProcess.delete(ctx);
+        if (!ctx || !ctx.nodes) continue;
         processed.add(ctx);
         Object.entries(ctx.nodes).forEach(([id, op]) => {
           if ((op as any).stamp === clock) values[id] = (op as any).value;
@@ -192,6 +194,20 @@ export default function Renderer(props: RendererProps) {
     [recordPulse],
   );
 
+  const finalizeView = useCallback(() => {
+    const current = activeView.current;
+    activeView.current = null;
+    if (!current) return;
+    (window as any).VEGA_DEBUG.view = null;
+    try {
+      current.finalize();
+    } catch (error) {
+      console.warn('Could not finalize the previous Vega view.', error);
+    }
+  }, []);
+
+  useEffect(() => finalizeView, [finalizeView]);
+
   const initView = useCallback(async () => {
     const chart = chartRef.current;
     const clearChartContainers = () => {
@@ -200,6 +216,8 @@ export default function Renderer(props: RendererProps) {
       if (portalChart) portalChart.innerHTML = '';
     };
 
+    let newView: View | null = null;
+    finalizeView();
     try {
       const parseOptions = expressionInterpreter ? {ast: true} : {};
       const runtime = vega.parse(vegaSpec, mode === Mode.VegaLite ? {} : config, parseOptions);
@@ -212,26 +230,19 @@ export default function Renderer(props: RendererProps) {
           return origLoad(url, options);
         }
       };
-      if (view) {
-        try {
-          view._postrun = [];
-          view.finalize();
-        } catch (e) {
-          void e;
-        }
-      }
       clearChartContainers();
       const hover = typeof hoverEnable === 'boolean' ? hoverEnable : mode === Mode.Vega;
-      const newView = new vega.View(runtime, {
+      newView = new vega.View(runtime, {
         hover,
         loader,
         expr: expressionInterpreter ? vegaInterpreter : undefined,
         container: chart,
       });
+      activeView.current = newView;
       newView.runAfter(runAfter, true);
       newView.logger(dispatchingLogger);
       const debug = (window as any).VEGA_DEBUG;
-      debug.view = view;
+      debug.view = newView;
       debug.vegaSpec = vegaSpec;
       debug.config = config;
       if (mode === Mode.VegaLite) {
@@ -241,35 +252,23 @@ export default function Renderer(props: RendererProps) {
         debug.vegaLiteSpec = debug.normalizedVegaLiteSpec = undefined;
       }
 
-      try {
-        await newView.runAsync();
-      } catch (err: any) {
-        try {
-          newView.finalize();
-        } catch (e) {
-          void e;
-        }
-        setView(null);
-        setRuntime(null as any);
-        setError?.({message: err?.message ?? String(err)});
-        return;
-      }
-
+      // A different spec or runtime may have replaced this view while its data loaded.
+      await newView.runAsync();
+      if (activeView.current !== newView) return;
       setRuntime(runtime);
       setView(newView);
       setError?.(null);
     } catch (err: any) {
-      try {
-        if (view) view.finalize();
-      } catch (e) {
-        void e;
-      }
+      if (activeView.current !== newView) return;
+      finalizeView();
       clearChartContainers();
       setView(null);
       setRuntime(null as any);
       setError?.({message: err?.message ?? String(err)});
     }
   }, [
+    vega,
+    finalizeView,
     vegaSpec,
     config,
     mode,
@@ -279,7 +278,6 @@ export default function Renderer(props: RendererProps) {
     runAfter,
     setRuntime,
     setView,
-    view,
     vegaLiteSpec,
     normalizedVegaLiteSpec,
     setError,
@@ -291,23 +289,23 @@ export default function Renderer(props: RendererProps) {
       chart.style.width = chart.getBoundingClientRect().width + 'px';
       chart.style.width = 'auto';
     }
-    if (!view) return;
+    if (!view || view !== activeView.current) return;
     try {
+      if (renderer === 'webgpu') installWebGPU(vega);
       view.renderer(renderer).initialize(chart);
       await view.runAsync();
     } catch (err: any) {
-      try {
-        view.finalize();
-      } catch (e) {
-        void e;
-      }
+      if (view !== activeView.current) return;
+      finalizeView();
       setView(null);
       setRuntime(null as any);
       setError?.({message: err?.message ?? String(err)});
       return;
     }
-    if (tooltipEnable) vegaTooltip(view);
+    if (tooltipEnable && view === activeView.current) vegaTooltip(view);
   }, [
+    vega,
+    finalizeView,
     size.fullscreen,
     responsiveWidth,
     responsiveHeight,
@@ -324,6 +322,7 @@ export default function Renderer(props: RendererProps) {
   useEffect(() => {
     const prevProps = prevPropsRef.current;
     const currentProps = {
+      vega,
       vegaSpec,
       vegaLiteSpec,
       baseURL,
@@ -335,6 +334,7 @@ export default function Renderer(props: RendererProps) {
       expressionInterpreter,
     };
     const hasChanged =
+      prevProps.vega !== vega ||
       !deepEqual(prevProps.vegaSpec, currentProps.vegaSpec) ||
       !deepEqual(prevProps.vegaLiteSpec, currentProps.vegaLiteSpec) ||
       prevProps.baseURL !== currentProps.baseURL ||
@@ -349,6 +349,7 @@ export default function Renderer(props: RendererProps) {
     }
     prevPropsRef.current = currentProps;
   }, [
+    vega,
     vegaSpec,
     vegaLiteSpec,
     baseURL,

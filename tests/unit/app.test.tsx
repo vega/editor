@@ -8,9 +8,10 @@ describe('App Component', () => {
     expect(screen.getByText('Vega-Lite')).toBeInTheDocument();
   });
 
-  it('should render without crashing', () => {
+  it('shows the chart controls without a compile error for the starter spec', () => {
     const {container} = renderApp();
 
-    expect(container.firstChild).toBeInTheDocument();
+    expect(container.querySelector('#error-indicator')).not.toBeInTheDocument();
+    expect(container.querySelector('.fullscreen-open')).toBeInTheDocument();
   });
 });

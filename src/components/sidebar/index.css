@@ -20,6 +20,29 @@
   }
 }
 
+.version-picker {
+  margin-bottom: 24px;
+}
+
+.version-picker label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.version-picker p {
+  margin: 8px 0 0;
+  font-size: small;
+  color: var(--extra-dark-gray-color);
+}
+
+.version-picker [role="alert"] {
+  color: var(--strong-color);
+}
+
+.version-picker__menu-list {
+  scrollbar-width: none;
+}
+
 .select-container {
   display: flex;
   align-items: center;
