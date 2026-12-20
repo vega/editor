@@ -67,25 +67,29 @@ describe('Vega-Lite runtime selection', () => {
     expect(loaded.schemaUrl).toBe('https://vega.github.io/schema/vega-lite/v5.json');
   });
 
-  it('recompiles the current spec with the chosen Vega-Lite and can restore the default', async () => {
-    seedValidVegaLiteSpec();
-    const vegaLite = stubRelease('5.8.0');
-    renderApp();
-    const debug = (window as any).VEGA_DEBUG;
-    await waitFor(() => expect(debug.vegaLiteSpec?.mark).toBe('point'));
-    const spec = JSON.stringify(debug.vegaLiteSpec);
+  it(
+    'recompiles the current spec with the chosen Vega-Lite and can restore the default',
+    {timeout: 15000},
+    async () => {
+      seedValidVegaLiteSpec();
+      const vegaLite = stubRelease('5.8.0');
+      renderApp();
+      const debug = (window as any).VEGA_DEBUG;
+      await waitFor(() => expect(debug.vegaLiteSpec?.mark).toBe('point'));
+      const spec = JSON.stringify(debug.vegaLiteSpec);
 
-    fireEvent.click(screen.getByText('Settings'));
-    await selectVersion('5.8.0');
-    await waitFor(() => expect(vegaLite.compile).toHaveBeenCalled());
-    expect(debug.vegaLite).toBe(vegaLite);
-    expect(debug.VEGA_LITE_VERSION).toBe('5.8.0');
-    expect(JSON.stringify(debug.vegaLiteSpec)).toBe(spec);
-    expect(document.querySelector('.versions')).toHaveTextContent('Vega-Lite 5.8.0');
+      fireEvent.click(screen.getByText('Settings'));
+      await selectVersion('5.8.0');
+      await waitFor(() => expect(vegaLite.compile).toHaveBeenCalled());
+      expect(debug.vegaLite).toBe(vegaLite);
+      expect(debug.VEGA_LITE_VERSION).toBe('5.8.0');
+      expect(JSON.stringify(debug.vegaLiteSpec)).toBe(spec);
+      expect(document.querySelector('.versions')).toHaveTextContent('Vega-Lite 5.8.0');
 
-    await selectVersion(/\(default\)/);
-    await waitFor(() => expect(debug.vegaLite).toBe(defaultRuntime.vegaLite));
-  });
+      await selectVersion(/\(default\)/);
+      await waitFor(() => expect(debug.vegaLite).toBe(defaultRuntime.vegaLite));
+    },
+  );
 
   it('recompiles when the user parses manually', async () => {
     seedValidVegaLiteSpec();

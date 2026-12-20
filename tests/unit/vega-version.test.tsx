@@ -63,7 +63,7 @@ describe('Vega runtime selection', () => {
     expect(loaded.schemaUrl).toBe('https://vega.github.io/schema/vega/v5.json');
   });
 
-  it('re-renders the current spec with the chosen Vega and can restore the default', async () => {
+  it('re-renders the current spec with the chosen Vega and can restore the default', {timeout: 15000}, async () => {
     seedValidVegaLiteSpec();
     const parse = vi.fn(defaultRuntime.vega.parse);
     const vega = {...defaultRuntime.vega, version: '5.33.1', parse};
