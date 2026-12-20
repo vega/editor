@@ -15,7 +15,6 @@ test.describe('Help, Share and Fullscreen', () => {
     homePage = new HomePage(page);
     await homePage.goto();
     await homePage.typeInEditor(vlSpec);
-    await homePage.waitForVisualizationUpdate();
   });
 
   test('open and close Help modal', async () => {
@@ -37,7 +36,6 @@ test.describe('Help, Share and Fullscreen', () => {
     await whitespaceOpt.check();
 
     await share.getByRole('button', {name: /Copy Link to Clipboard/}).click();
-    await homePage.waitForStableUI();
 
     await homePage.page.locator('.modal .close-button').click();
   });
@@ -46,12 +44,10 @@ test.describe('Help, Share and Fullscreen', () => {
     const maximize = homePage.page.locator('.fullscreen-open');
     await expect(maximize).toBeVisible();
     await maximize.click();
-    await homePage.waitForStableUI();
 
     await expect(homePage.page.locator('.fullscreen-chart')).toBeVisible();
 
     await homePage.page.getByRole('button', {name: 'Edit Visualization'}).click();
-    await homePage.waitForStableUI();
     await expect(homePage.page.locator('.fullscreen-chart')).toHaveCount(0);
   });
 });

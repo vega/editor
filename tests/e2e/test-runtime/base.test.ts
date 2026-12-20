@@ -53,8 +53,6 @@ test.describe('Basic Functionality', () => {
 
     await homePage.typeInEditor(testSpec);
 
-    await homePage.waitForStableUI();
-
     const editorContent = await homePage.getEditorContent();
     expect(editorContent.replace(/\s/g, '')).toContain(testSpec.replace(/\s/g, ''));
   });
@@ -77,7 +75,6 @@ test.describe('Basic Functionality', () => {
 }`;
 
     await homePage.typeInEditor(validSpec);
-    await homePage.waitForVisualizationUpdate();
 
     await homePage.expectVisualizationToBeVisible();
     await homePage.expectVisualizationToHaveContent();
@@ -100,17 +97,8 @@ test.describe('Basic Functionality', () => {
 }`;
 
     await homePage.typeInEditor(invalidSpec);
-    await homePage.waitForVisualizationUpdate();
 
-    await homePage.waitForStableUI();
-
-    const hasErrors = await homePage.page.evaluate(() => {
-      return document.querySelectorAll('.pane-header .error').length > 0;
-    });
-
-    if (hasErrors) {
-      console.log('Error indicators found as expected for invalid spec');
-    }
+    await expect(homePage.page.locator('#error-indicator')).toBeVisible();
   });
 
   test('should open and close settings panel', async () => {
@@ -138,7 +126,5 @@ test.describe('Basic Functionality', () => {
     await homePage.specEditor.click();
     const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
     await homePage.page.keyboard.press(`${modifier}+Enter`);
-
-    await homePage.waitForStableUI();
   });
 });

@@ -9,10 +9,7 @@ export class ExportModal extends BasePage {
   readonly svgTab: Locator;
   readonly jsonTab: Locator;
   readonly downloadButton: Locator;
-  readonly copyButton: Locator;
   readonly preview: Locator;
-  readonly scaleSlider: Locator;
-  readonly qualitySlider: Locator;
   private currentFormat: 'PNG' | 'SVG' | 'JSON' = 'PNG';
 
   constructor(page: Page) {
@@ -25,10 +22,7 @@ export class ExportModal extends BasePage {
     this.svgTab = page.locator('.modal .export-container:has-text("SVG")');
     this.jsonTab = page.locator('.modal .export-container:has-text("JSON")');
     this.downloadButton = page.locator('.modal button:has-text("Download")');
-    this.copyButton = page.locator('.modal .copy-icon');
     this.preview = page.locator('.modal .exports');
-    this.scaleSlider = page.locator('.modal input[type="range"]');
-    this.qualitySlider = page.locator('.modal input[type="range"]');
   }
 
   async expectModalToBeOpen() {
@@ -57,46 +51,25 @@ export class ExportModal extends BasePage {
         await this.jsonTab.click();
         break;
     }
-    await this.waitForStableUI();
-  }
-
-  async setScale(scale: number) {
-    await this.waitForStableUI();
   }
 
   async expectPreviewToBeVisible() {
     await expect(this.formatTabs).toBeVisible();
   }
 
-  async copyToClipboard() {
-    const openSvgButton = this.page.locator('.modal .export-container:has-text("SVG") button:has-text("Open")');
-    if (await openSvgButton.count()) {
-      await openSvgButton.click();
-    } else {
-      const firstDownload = this.page.locator('.modal .export-container button:has-text("Download")').first();
-      await firstDownload.click();
-    }
-    await this.waitForStableUI();
+  async openSVG() {
+    const popup = this.page.waitForEvent('popup');
+    await this.svgTab.getByRole('button', {name: 'Open'}).click();
+    return popup;
   }
 
   async downloadFile() {
     const containerSelector = `.modal .export-container:has-text("${this.currentFormat}")`;
     const scopedDownload = this.page.locator(`${containerSelector} button:has-text("Download")`).first();
 
-    const downloadable = this.page.waitForEvent('download', {timeout: 2000}).catch(() => null);
+    const download = this.page.waitForEvent('download');
     await scopedDownload.click();
-    const download = await downloadable;
-    if (download) return download;
-
-    const filenameByFormat = {
-      PNG: 'visualization.png',
-      SVG: 'visualization.svg',
-      JSON: 'visualization.json',
-    } as const;
-
-    return {
-      suggestedFilename: () => filenameByFormat[this.currentFormat],
-    } as any;
+    return download;
   }
 
   async getExportOptions(): Promise<string[]> {

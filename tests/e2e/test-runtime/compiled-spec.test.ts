@@ -19,7 +19,6 @@ test.describe('Compiled Spec Pane', () => {
     homePage = new HomePage(page);
     await homePage.goto();
     await homePage.typeInEditor(vlSpec);
-    await homePage.waitForVisualizationUpdate();
   });
 
   test('open/close compiled pane and switch tabs', async () => {
@@ -27,7 +26,6 @@ test.describe('Compiled Spec Pane', () => {
     await expect(compiledHeader).toBeVisible();
 
     await compiledHeader.click();
-    await homePage.waitForStableUI();
 
     await expect(homePage.page.getByText('Compiled Vega')).toBeVisible();
     await expect(
@@ -35,7 +33,6 @@ test.describe('Compiled Spec Pane', () => {
     ).toBeVisible();
 
     await homePage.page.locator('.compiled-pane .tabs-nav li', {hasText: 'Extended Vega-Lite Spec'}).click();
-    await homePage.waitForStableUI();
 
     await expect(homePage.page.getByRole('button', {name: 'Edit Extended Vega-Lite Spec'})).toBeVisible();
 
@@ -45,30 +42,26 @@ test.describe('Compiled Spec Pane', () => {
 
   test('Edit Vega Spec moves content to editor and switches mode', async () => {
     await homePage.page.locator('.compiled-pane .editor-header').click();
-    await homePage.waitForStableUI();
 
     await expect(homePage.page.locator('.compiled-pane .monaco-editor')).toBeVisible();
     const editButton = homePage.page.locator('.compiled-pane .editor-header button');
-    expect(editButton).toBeVisible();
+    await expect(editButton).toBeVisible();
     await editButton.click();
-    await homePage.waitForStableUI();
 
-    expect(homePage.page.url()).toContain('/edited');
+    await expect(homePage.page).toHaveURL(/#\/edited$/);
 
-    await homePage.waitForVisualizationUpdate();
     await homePage.expectVisualizationToBeVisible();
   });
 
   test('Edit Extended Vega-Lite Spec keeps mode as Vega-Lite', async () => {
     await homePage.page.locator('.compiled-pane .editor-header').click();
-    await homePage.waitForStableUI();
 
     await homePage.page.locator('.compiled-pane .tabs-nav li', {hasText: 'Extended Vega-Lite Spec'}).click();
     await homePage.page
       .locator('.compiled-pane .editor-header button', {hasText: 'Edit Extended Vega-Lite Spec'})
       .click();
 
-    expect(homePage.page.url()).toContain('/edited');
+    await expect(homePage.page).toHaveURL(/#\/edited$/);
     const mode = await homePage.getCurrentMode();
     expect(mode).toBe('Vega-Lite');
   });

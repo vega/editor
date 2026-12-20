@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {test, expect} from '@playwright/test';
 import {HomePage} from '../page-objects/home-page';
 import {ExportModal} from '../page-objects/export-modal';
@@ -28,7 +29,6 @@ test.describe('Export Functionality', () => {
 }`;
 
     await homePage.typeInEditor(simpleSpec);
-    await homePage.waitForVisualizationUpdate();
     await homePage.expectVisualizationToBeVisible();
   });
 
@@ -90,29 +90,23 @@ test.describe('Export Functionality', () => {
     await exportModal.close();
   });
 
-  test('should copy to clipboard', async () => {
+  test('should open SVG in a new tab', async () => {
     await homePage.openExportModal();
-    await exportModal.expectModalToBeOpen();
-
-    await exportModal.copyToClipboard();
-
-    await homePage.waitForStableUI();
-
+    const popup = await exportModal.openSVG();
+    await expect(popup.locator('img')).toBeVisible();
+    await popup.close();
     await exportModal.close();
   });
 
-  test('should handle export with different scales', async () => {
+  test('should export PNG at double resolution', async () => {
+    const chart = await homePage.page.locator('.chart-container svg.marks').boundingBox();
     await homePage.openExportModal();
-    await exportModal.expectModalToBeOpen();
-
     await exportModal.selectFormat('PNG');
-
-    await exportModal.setScale(2);
-    await exportModal.expectPreviewToBeVisible();
-
-    await exportModal.setScale(0.5);
-    await exportModal.expectPreviewToBeVisible();
-
+    const download = await exportModal.downloadFile();
+    const png = await readFile(await download.path());
+    // PNG stores the pixel dimensions at the start of the IHDR chunk.
+    expect(png.readUInt32BE(16)).toBe(chart.width * 2);
+    expect(png.readUInt32BE(20)).toBe(chart.height * 2);
     await exportModal.close();
   });
 
@@ -138,7 +132,6 @@ test.describe('Export Functionality', () => {
 }`;
 
     await homePage.typeInEditor(complexSpec);
-    await homePage.waitForVisualizationUpdate();
     await homePage.expectVisualizationToBeVisible();
 
     await homePage.openExportModal();
@@ -162,7 +155,6 @@ test.describe('Export Functionality', () => {
 }`;
 
     await homePage.typeInEditor(problematicSpec);
-    await homePage.waitForVisualizationUpdate();
 
     await homePage.openExportModal();
     await exportModal.expectModalToBeOpen();
@@ -201,7 +193,6 @@ test.describe('Export Functionality', () => {
 }`;
 
     await homePage.typeInEditor(vegaSpec);
-    await homePage.waitForVisualizationUpdate();
     await homePage.expectVisualizationToBeVisible();
 
     await homePage.openExportModal();

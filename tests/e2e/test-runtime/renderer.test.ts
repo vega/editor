@@ -30,81 +30,9 @@ test.describe('Visualization Rendering', () => {
 }`;
 
     await homePage.typeInEditor(barChartSpec);
-    await homePage.waitForVisualizationUpdate();
 
-    // Wait a bit more for the visualization to fully render
-    await homePage.page.waitForTimeout(2000);
-
-    // Check visualization is rendered
-    await homePage.expectVisualizationToBeVisible();
-    await homePage.expectVisualizationToHaveContent();
-
-    try {
-      await homePage.page.waitForFunction(
-        () => {
-          const container = document.querySelector('.chart-container');
-          if (!container) return false;
-
-          const canvas = container.querySelector('canvas');
-          if (canvas && canvas.width > 0 && canvas.height > 0) return true;
-
-          const svg = container.querySelector('svg');
-          if (svg) {
-            const elements = svg.querySelectorAll('rect, path, circle, line, text');
-            if (elements.length > 0) return true;
-
-            const groups = svg.querySelectorAll('g');
-            for (const group of Array.from(groups)) {
-              if (group.children.length > 0) return true;
-            }
-          }
-
-          return false;
-        },
-        {timeout: 3000},
-      );
-    } catch (error) {
-      console.log('Visualization content wait timed out, continuing with test');
-    }
-
-    const barSvgContainer = homePage.page.locator('.chart-container svg, .chart-container #vis svg, .vega-embed svg');
-    const bars = await barSvgContainer.locator('rect').count();
-
-    if (bars === 0) {
-      const hasVisualization = await homePage.page.evaluate(() => {
-        const container = document.querySelector('.chart-container');
-        if (!container) return false;
-
-        const canvas = container.querySelector('canvas');
-        if (canvas && canvas.width > 0 && canvas.height > 0) return true;
-
-        const svg = container.querySelector('svg');
-        if (svg) {
-          const elements = svg.querySelectorAll('rect, path, circle, line, text');
-          return elements.length > 0;
-        }
-
-        return false;
-      });
-
-      expect(hasVisualization).toBe(true);
-    } else {
-      expect(bars).toBeGreaterThan(0);
-    }
-
-    const hasAxisElements = await homePage.page.evaluate(() => {
-      const container = document.querySelector('.chart-container');
-      if (!container) return false;
-
-      const textElements = container.querySelectorAll('text, .axis, [class*="axis"]');
-      return textElements.length > 0;
-    });
-
-    if (hasAxisElements) {
-      expect(hasAxisElements).toBe(true);
-    } else {
-      console.log('No axis elements found, but visualization may still be valid');
-    }
+    await expect(homePage.page.locator('.chart-container .mark-rect path')).toHaveCount(9);
+    await expect(homePage.page.locator('.chart-container .role-axis').first()).toBeVisible();
   });
 
   test('should render line chart correctly', async () => {
@@ -126,7 +54,6 @@ test.describe('Visualization Rendering', () => {
 }`;
 
     await homePage.typeInEditor(lineChartSpec);
-    await homePage.waitForVisualizationUpdate();
 
     await homePage.expectVisualizationToBeVisible();
     await homePage.expectVisualizationToHaveContent();
@@ -168,7 +95,6 @@ test.describe('Visualization Rendering', () => {
 }`;
 
     await homePage.typeInEditor(scatterSpec);
-    await homePage.waitForVisualizationUpdate();
 
     await homePage.expectVisualizationToBeVisible();
     await homePage.expectVisualizationToHaveContent();
@@ -212,7 +138,6 @@ test.describe('Visualization Rendering', () => {
 }`;
 
     await homePage.typeInEditor(areaSpec);
-    await homePage.waitForVisualizationUpdate();
 
     await homePage.expectVisualizationToBeVisible();
     await homePage.expectVisualizationToHaveContent();
@@ -253,7 +178,6 @@ test.describe('Visualization Rendering', () => {
 }`;
 
     await homePage.typeInEditor(colorSpec);
-    await homePage.waitForVisualizationUpdate();
 
     await homePage.expectVisualizationToBeVisible();
     await homePage.expectVisualizationToHaveContent();
@@ -347,7 +271,6 @@ test.describe('Visualization Rendering', () => {
 }`;
 
     await homePage.typeInEditor(vegaSpec);
-    await homePage.waitForVisualizationUpdate();
 
     await homePage.expectVisualizationToBeVisible();
     await homePage.expectVisualizationToHaveContent();
@@ -380,7 +303,6 @@ test.describe('Visualization Rendering', () => {
 }`;
 
     await homePage.typeInEditor(interactiveSpec);
-    await homePage.waitForVisualizationUpdate();
 
     await homePage.expectVisualizationToBeVisible();
     await homePage.expectVisualizationToHaveContent();
@@ -403,7 +325,6 @@ test.describe('Visualization Rendering', () => {
     if (elementExists) {
       try {
         await interactiveElement.hover({timeout: 1000});
-        await homePage.page.waitForTimeout(300);
       } catch (error) {
         console.log('Hover interaction failed, but visualization rendered:', error.message);
       }
@@ -424,24 +345,12 @@ test.describe('Visualization Rendering', () => {
 }`;
 
     await homePage.typeInEditor(barSpec);
-    await homePage.waitForVisualizationUpdate();
 
-    const hasInitialContent = await homePage.page.evaluate(() => {
-      const container = document.querySelector('.chart-container');
-      return container && container.querySelectorAll('rect, path, circle, canvas').length > 0;
-    });
-    expect(hasInitialContent).toBe(true);
+    await expect(homePage.page.locator('.chart-container .mark-rect path')).toHaveCount(2);
 
     const pointSpec = barSpec.replace('"bar"', '"point"');
     await homePage.typeInEditor(pointSpec);
-    await homePage.waitForVisualizationUpdate();
-    await homePage.page.waitForTimeout(1000);
-
-    const hasUpdatedContent = await homePage.page.evaluate(() => {
-      const container = document.querySelector('.chart-container');
-      return container && container.querySelectorAll('rect, path, circle, canvas').length > 0;
-    });
-    expect(hasUpdatedContent).toBe(true);
+    await expect(homePage.page.locator('.chart-container .mark-symbol path')).toHaveCount(2);
   });
 
   test('should render responsive chart correctly', async () => {
@@ -459,14 +368,6 @@ test.describe('Visualization Rendering', () => {
 }`;
 
     await homePage.typeInEditor(responsiveSpec);
-    await homePage.waitForVisualizationUpdate();
-    await homePage.page.waitForTimeout(2000);
-
-    const svgWidth = await homePage.page
-      .locator('.chart-container svg, .chart-container #vis svg, .vega-embed svg')
-      .first()
-      .getAttribute('width');
-
-    expect(svgWidth).toBe(DEFAULT_CHART_WIDTH);
+    await expect(homePage.page.locator('.chart-container svg.marks')).toHaveAttribute('width', DEFAULT_CHART_WIDTH);
   });
 });

@@ -62,7 +62,6 @@ test.describe('Spec editor caret', () => {
   test.beforeEach(async ({page}) => {
     homePage = new HomePage(page);
     await homePage.goto();
-    await homePage.waitForStableUI();
 
     await seedEditor(page, SPEC, CARET);
     // Let the update triggered by setValue settle before typing.
@@ -160,7 +159,6 @@ test.describe('Config editor caret', () => {
   test.beforeEach(async ({page}) => {
     homePage = new HomePage(page);
     await homePage.goto();
-    await homePage.waitForStableUI();
     await openConfigTab(page);
   });
 
