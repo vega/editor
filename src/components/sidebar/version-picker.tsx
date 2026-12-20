@@ -45,6 +45,7 @@ export default function VersionPicker<Runtime extends {schema: object}>(props: P
       <label htmlFor={inputId}>{label} version</label>
       <Select
         inputId={inputId}
+        classNamePrefix="version-picker"
         value={current}
         options={[defaultOption, ...options]}
         onMenuOpen={() => setOpened(true)}

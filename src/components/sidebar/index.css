@@ -39,8 +39,8 @@
   color: var(--strong-color);
 }
 
-.version-picker ::-webkit-scrollbar {
-  width: 0;
+.version-picker__menu-list {
+  scrollbar-width: none;
 }
 
 .select-container {
