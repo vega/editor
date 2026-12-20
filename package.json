@@ -19,6 +19,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/eslint-plugin": "^1.6.28",
     "@vitest/ui": "^5.1.2",
@@ -37,7 +38,7 @@
     "prettier": "^3.10.3",
     "stream-browserify": "^3.0.0",
     "stream-http": "^3.2.0",
-    "typescript": "~6.0.3",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vite": "^8.4.4"
   },
   "dependencies": {
