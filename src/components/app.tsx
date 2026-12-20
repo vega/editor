@@ -1,20 +1,18 @@
 import stringify from 'json-stringify-pretty-compact';
 import * as React from 'react';
-import * as vega from 'vega';
 import * as vegaLite from 'vega-lite';
 import {useCallback, useEffect} from 'react';
 import {useParams, useLocation} from 'react-router-dom';
 import {MessageData} from 'vega-embed';
-import {mergeConfig} from 'vega';
 import {Config} from 'vega-lite';
 import {satisfies} from 'semver';
 import schemaParser from 'vega-schema-url-parser';
 import {LAYOUT, Mode} from '../constants';
-import {NAME_TO_MODE, VEGA_LITE_START_SPEC, VEGA_START_SPEC} from '../constants/consts';
+import {NAME_TO_MODE, VEGA_LITE_START_SPEC, vegaStartSpec} from '../constants/consts';
 import {useAppContext} from '../context/app-context';
 import {LocalLogger} from '../utils/logger';
 import {parseJSONCOrThrow, parseJSONC} from '../utils/jsonc-parser';
-import {validateVega, validateVegaLite} from '../utils/validate';
+import {validateVegaLite} from '../utils/validate';
 import './app.css';
 import './split.css';
 import Header from './header/renderer.js';
@@ -34,7 +32,9 @@ let activeVegaLite: typeof vegaLite = vegaLite;
 
 const App: React.FC<Props> = (props) => {
   const appContext = useAppContext();
-  const {state, setState} = appContext;
+  const {state, setState, vegaRuntime} = appContext;
+  const {vega, validate, schemaUrl} = vegaRuntime.active;
+  const newVegaSpec = React.useEffectEvent(() => vegaStartSpec(schemaUrl));
   const {editorRef, settings} = state;
 
   const params = useParams();
@@ -80,9 +80,10 @@ const App: React.FC<Props> = (props) => {
   const setEmptySpec = useCallback(
     (mode: Mode) => {
       if (mode === Mode.Vega) {
+        const editorString = newVegaSpec();
         setState((s) => ({
           ...s,
-          editorString: VEGA_START_SPEC,
+          editorString,
           mode: Mode.Vega,
           parse: true,
         }));
@@ -205,9 +206,9 @@ const App: React.FC<Props> = (props) => {
         if (vegaLiteSpec.$schema) {
           try {
             const parsed = schemaParser(vegaLiteSpec.$schema);
-            if (!satisfies(vega.version, `^${parsed.version.slice(1)}`)) {
+            if (!satisfies(activeVegaLite.version, `^${parsed.version.slice(1)}`)) {
               currLogger.warn(
-                `The specification expects Vega-Lite ${parsed.version} but the editor uses v${vega.version}.`,
+                `The specification expects Vega-Lite ${parsed.version} but the editor uses v${activeVegaLite.version}.`,
               );
             }
           } catch (e) {
@@ -215,10 +216,12 @@ const App: React.FC<Props> = (props) => {
           }
         }
 
-        validateVegaLite(vegaLiteSpec, currLogger);
-
-        const compileResult =
-          editorString !== '{}' ? activeVegaLite.compile(vegaLiteSpec, options) : {spec: {}, normalized: {}};
+        // The editor starts with just a schema URL, before there is a chart to compile.
+        const isEmpty = editorString === VEGA_LITE_START_SPEC || editorString === '{}';
+        if (!isEmpty) {
+          validateVegaLite(vegaLiteSpec, currLogger);
+        }
+        const compileResult = isEmpty ? {spec: {}, normalized: {}} : activeVegaLite.compile(vegaLiteSpec, options);
         const normalizedSpec = compileResult.normalized;
 
         setState((s) => ({
@@ -265,7 +268,7 @@ const App: React.FC<Props> = (props) => {
             throw new Error('Could not parse $schema url.', {cause: e});
           }
         }
-        validateVega(spec, currLogger);
+        validate(spec, currLogger);
 
         setState((s) => ({
           ...s,
@@ -291,7 +294,7 @@ const App: React.FC<Props> = (props) => {
         }));
       }
     },
-    [setState],
+    [setState, vega, validate],
   );
 
   // For dev, when a linked vega-lite checkout is edited, swap in the fresh
@@ -393,7 +396,7 @@ const App: React.FC<Props> = (props) => {
 
         const mergedSpec = {
           ...parsedSpec,
-          config: mergeConfig({}, parsedConfig, parsedSpec.config || {}),
+          config: vega.mergeConfig({}, parsedConfig, parsedSpec.config || {}),
         };
 
         setState((s) => ({
@@ -414,7 +417,7 @@ const App: React.FC<Props> = (props) => {
         }));
       }
     }
-  }, [state.mergeConfigSpec, state.editorString, state.configEditorString, setState]);
+  }, [state.mergeConfigSpec, state.editorString, state.configEditorString, setState, vega]);
 
   useEffect(() => {
     if (location.pathname === '/edited' && location.state) {
