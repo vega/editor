@@ -39,6 +39,10 @@
   color: var(--strong-color);
 }
 
+.version-picker ::-webkit-scrollbar-thumb {
+  background: var(--dark-gray-color);
+}
+
 .select-container {
   display: flex;
   align-items: center;
