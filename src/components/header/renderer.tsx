@@ -6,7 +6,7 @@ import {useNavigate} from 'react-router-dom';
 import Select from 'react-select';
 import {useAppContext} from '../../context/app-context.js';
 import {BACKEND_URL, KEYCODES, Mode} from '../../constants/index.js';
-import {NAMES} from '../../constants/consts.js';
+import {NAMES, startSpec} from '../../constants/consts.js';
 import {VEGA_LITE_SPECS, VEGA_SPECS} from '../../constants/specs.js';
 import {getAuthFromLocalStorage, saveAuthToLocalStorage, clearAuthFromLocalStorage} from '../../utils/browser.js';
 import ExportModal from './export-modal/renderer.js';
@@ -21,7 +21,9 @@ export interface Props {
 }
 
 const Header: React.FC<Props> = ({showExample}) => {
-  const {state, setState} = useAppContext();
+  const {state, setState, vegaRuntime, vegaLiteRuntime} = useAppContext();
+  const {schemaUrl} = vegaRuntime.active;
+  const {schemaUrl: vegaLiteSchemaUrl} = vegaLiteRuntime.active;
   const navigate = useNavigate();
 
   const {editorRef, isAuthenticated, lastPosition, manualParse, mode, name, profilePicUrl, settings, vegaSpec} = state;
@@ -304,11 +306,7 @@ const Header: React.FC<Props> = ({showExample}) => {
     (option) => {
       if (option.value === Mode.Vega) {
         const newEditorString =
-          vegaSpec && Object.keys(vegaSpec).length > 0
-            ? stringify(vegaSpec)
-            : `{
-  "$schema": "https://vega.github.io/schema/vega/v6.json"
-}`;
+          vegaSpec && Object.keys(vegaSpec).length > 0 ? stringify(vegaSpec) : startSpec(schemaUrl);
         setState((s) => ({
           ...s,
           editorString: newEditorString,
@@ -318,12 +316,9 @@ const Header: React.FC<Props> = ({showExample}) => {
         }));
         onSelectNewVega();
       } else {
-        const newEditorString = `{
-  "$schema": "https://vega.github.io/schema/vega-lite/v6.json"
-}`;
         setState((s) => ({
           ...s,
-          editorString: newEditorString,
+          editorString: startSpec(vegaLiteSchemaUrl),
           mode: Mode.VegaLite,
           config: {},
           parse: true,
@@ -331,7 +326,7 @@ const Header: React.FC<Props> = ({showExample}) => {
         onSelectNewVegaLite();
       }
     },
-    [setState, vegaSpec, onSelectNewVega, onSelectNewVegaLite],
+    [setState, vegaSpec, schemaUrl, vegaLiteSchemaUrl, onSelectNewVega, onSelectNewVegaLite],
   );
 
   const handleSettingsClick = useCallback(() => {
@@ -816,7 +811,10 @@ const Header: React.FC<Props> = ({showExample}) => {
                       </button>
                     </div>
                     <div className="modal-body">
-                      <HelpModal />
+                      <HelpModal
+                        vegaVersion={vegaRuntime.active.vega.version}
+                        vegaLiteVersion={vegaLiteRuntime.active.vegaLite.version}
+                      />
                     </div>
                   </div>
                 </div>,

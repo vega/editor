@@ -1,13 +1,23 @@
 /// <reference types="vitest" />
 import {defineConfig} from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import {resolve} from 'path';
-import {readdirSync, lstatSync, existsSync, realpathSync} from 'fs';
+import {resolve, dirname} from 'path';
+import {readdirSync, lstatSync, existsSync, realpathSync, readFileSync} from 'fs';
 import {execSync} from 'child_process';
+import packageJson from './package.json' with {type: 'json'};
 
 const commitHash = execSync('git rev-parse HEAD', {encoding: 'utf8'}).trim();
 
-const nodeModulesPath = resolve(__dirname, 'node_modules');
+const nodeModulesPath = resolve(import.meta.dirname, 'node_modules');
+
+const vegaCdn = `https://cdn.jsdelivr.net/npm/vega@${packageJson.config.vegaCdnVersion}`;
+const vegaSchemaImport = 'vega/vega-schema.json';
+const vegaSchemaPath = resolve(nodeModulesPath, 'vega/build/vega-schema.json');
+const vegaSchemaModule = '\0vega-cdn-schema';
+const installedVega = resolve(nodeModulesPath, 'vega/package.json');
+const hasDefaultSchema =
+  existsSync(vegaSchemaPath) &&
+  JSON.parse(readFileSync(installedVega, 'utf8')).version === packageJson.config.vegaCdnVersion;
 
 const isVegaPackage = (packageName: string): boolean => packageName === 'vega' || packageName.startsWith('vega-');
 
@@ -26,23 +36,38 @@ const getLinkedVegaPackages = (): Map<string, {entry: string; srcDir: string}> =
       resolve(realPath, 'index.js'),
       resolve(realPath, 'src', 'index.js'),
       resolve(realPath, 'src', 'index.ts'),
+      resolve(realPath, 'build', `${packageName}.module.js`),
     ].find(existsSync);
-    const srcDir = resolve(realPath, 'src');
-
-    if (entry && existsSync(srcDir)) {
-      linked.set(packageName, {entry, srcDir});
+    if (entry) {
+      // Vega's monorepo package has a root index.js and no src directory.
+      const srcDir = resolve(realPath, 'src');
+      linked.set(packageName, {entry, srcDir: existsSync(srcDir) ? srcDir : realPath});
     }
   }
   return linked;
 };
 
+const linkedPackages = getLinkedVegaPackages();
+
 function createVegaHMRPlugin() {
-  const linkedPackages = getLinkedVegaPackages();
   return {
     name: 'vega-packages-hmr',
+    apply: 'serve' as const,
     enforce: 'pre' as const,
 
+    config() {
+      return {
+        define: {
+          'import.meta.env.VEGA_LINKED': linkedPackages.has('vega'),
+          'import.meta.env.VEGA_LITE_LINKED': linkedPackages.has('vega-lite'),
+        },
+      };
+    },
+
     resolveId(id: string) {
+      if (id === vegaSchemaImport && linkedPackages.has('vega') && existsSync(vegaSchemaPath)) {
+        return vegaSchemaPath;
+      }
       return linkedPackages.get(id)?.entry ?? null;
     },
 
@@ -77,7 +102,35 @@ if (import.meta.hot) {
 }
 
 export default defineConfig({
-  plugins: [react(), createVegaHMRPlugin()],
+  plugins: [
+    react(),
+    createVegaHMRPlugin(),
+    {
+      name: 'vega-cdn',
+      enforce: 'pre',
+      apply: () => !process.env.VITEST,
+      resolveId(source, importer) {
+        if (source === vegaSchemaImport) {
+          return hasDefaultSchema ? vegaSchemaPath : vegaSchemaModule;
+        }
+        // Vega re-exports its scenegraph, including the renderer registry used by WebGPU.
+        if (source === 'vega-scenegraph' && importer?.includes('/vega-webgpu/')) {
+          return this.resolve('vega', importer, {skipSelf: false});
+        }
+        return source === 'vega' ? {id: `${vegaCdn}/+esm`, external: true} : null;
+      },
+      async load(id) {
+        if (id !== vegaSchemaModule) {
+          return null;
+        }
+        const response = await fetch(`${vegaCdn}/build/vega-schema.json`);
+        if (!response.ok) {
+          this.error(`Loading the Vega JSON schema from jsDelivr failed with HTTP ${response.status}.`);
+        }
+        return `export default ${JSON.stringify(await response.json())};`;
+      },
+    },
+  ],
 
   define: {
     'process.env.VITE_COMMIT_HASH': JSON.stringify(commitHash),
@@ -93,8 +146,7 @@ export default defineConfig({
 
   resolve: {
     alias: {
-      'vega-lite/vega-lite-schema.json': resolve(__dirname, 'node_modules/vega-lite/build/vega-lite-schema.json'),
-      'vega/vega-schema.json': resolve(__dirname, 'node_modules/vega/build/vega-schema.json'),
+      'vega-lite/vega-lite-schema.json': resolve(nodeModulesPath, 'vega-lite/build/vega-lite-schema.json'),
     },
     preserveSymlinks: false,
   },
@@ -103,13 +155,17 @@ export default defineConfig({
     port: 1234,
     open: true,
     fs: {
-      allow: ['..', resolve(__dirname, '../..')],
+      allow: [
+        '..',
+        resolve(import.meta.dirname, '../..'),
+        ...Array.from(linkedPackages.values(), ({entry}) => dirname(entry)),
+      ],
     },
   },
 
   optimizeDeps: {
     include: [],
-    exclude: getVegaPackageNames(),
+    exclude: [...new Set(['vega', ...getVegaPackageNames()])],
   },
 
   publicDir: 'public',

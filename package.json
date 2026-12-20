@@ -8,6 +8,9 @@
   "private": true,
   "license": "BSD-3-Clause",
   "type": "module",
+  "config": {
+    "vegaCdnVersion": "6.4.3"
+  },
   "devDependencies": {
     "@eslint-react/eslint-plugin": "^5.30.4",
     "@eslint/js": "^10.0.1",

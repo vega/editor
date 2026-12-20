@@ -5,11 +5,12 @@ import {effectiveRenderer, useWebGPU} from '../../utils/webgpu.js';
 import Renderer from './renderer';
 
 const RendererContainer: React.FC = () => {
-  const {state, setState} = useAppContext();
+  const {state, setState, vegaRuntime} = useAppContext();
   const {setRuntime, recordPulse} = useDataflowActions();
   const webgpu = useWebGPU();
 
   const props = {
+    vega: vegaRuntime.active.vega,
     baseURL: state.baseURL,
     config: state.config,
     editorString: state.editorString,

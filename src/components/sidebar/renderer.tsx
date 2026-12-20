@@ -1,6 +1,8 @@
 import React, {useCallback, useEffect, useRef} from 'react';
 import Select from 'react-select';
 import {RENDERER_LABELS} from '../../constants/index.js';
+import {useAppContext} from '../../context/app-context.js';
+import VersionPicker from './version-picker.js';
 import './index.css';
 
 /**
@@ -46,6 +48,7 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = (props) => {
+  const {vegaRuntime, vegaLiteRuntime} = useAppContext();
   const listenerAttachedRef = useRef(false);
 
   const handleEscClick = useCallback(
@@ -136,6 +139,8 @@ const Sidebar: React.FC<SidebarProps> = (props) => {
 
   return (
     <div className="settings">
+      <VersionPicker {...vegaRuntime} />
+      <VersionPicker {...vegaLiteRuntime} />
       <div className="renderer-container">
         <span>Renderer:</span>
         <div className="renderer-options">{renderers}</div>
