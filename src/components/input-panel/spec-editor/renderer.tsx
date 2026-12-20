@@ -5,7 +5,7 @@ import * as React from 'react';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {useAppContext} from '../../../context/app-context.js';
 import './index.css';
-import {EDITOR_FOCUS, KEYCODES, Mode, SCHEMA, SIDEPANE} from '../../../constants/index.js';
+import {EDITOR_FOCUS, KEYCODES, Mode, SIDEPANE} from '../../../constants/index.js';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {parse as parseJSONC} from 'jsonc-parser';
 import LZString from 'lz-string';
@@ -30,8 +30,9 @@ const EditorWithNavigation: React.FC<{
   updateVegaLiteSpec: (spec: string, config?: string) => void;
   updateVegaSpec: (spec: string, config?: string) => void;
 }> = (props) => {
-  const {state, vegaRuntime} = useAppContext();
+  const {state, vegaRuntime, vegaLiteRuntime} = useAppContext();
   const {schemaUrl} = vegaRuntime.active;
+  const {schemaUrl: vegaLiteSchemaUrl} = vegaLiteRuntime.active;
   const {mode, editorString, decorations, manualParse, parse, sidePaneItem, configEditorString} = state;
 
   const [currentDecorationIds, setCurrentDecorationIds] = useState<string[]>([]);
@@ -42,8 +43,8 @@ const EditorWithNavigation: React.FC<{
 
   // Monaco calls `onMount` once, with the handler from the first render, so the
   // editor actions registered there read the current mode and route from here.
-  const latestRef = useRef({mode, pathname: location.pathname, schemaUrl});
-  latestRef.current = {mode, pathname: location.pathname, schemaUrl};
+  const latestRef = useRef({mode, pathname: location.pathname, schemaUrl, vegaLiteSchemaUrl});
+  latestRef.current = {mode, pathname: location.pathname, schemaUrl, vegaLiteSchemaUrl};
 
   const updateSpec = useCallback(
     (spec: string, config: string = undefined) => {
@@ -176,7 +177,7 @@ const EditorWithNavigation: React.FC<{
           let spec = parseJSONC(editor.getValue());
           if (spec.$schema === undefined) {
             spec = {
-              $schema: SCHEMA[Mode.VegaLite],
+              $schema: latestRef.current.vegaLiteSchemaUrl,
               ...spec,
             };
             if (confirm('Adding schema URL will format the specification too.')) {

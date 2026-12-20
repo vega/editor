@@ -56,7 +56,12 @@ function createVegaHMRPlugin() {
     enforce: 'pre' as const,
 
     config() {
-      return {define: {'import.meta.env.VEGA_LINKED': linkedPackages.has('vega')}};
+      return {
+        define: {
+          'import.meta.env.VEGA_LINKED': linkedPackages.has('vega'),
+          'import.meta.env.VEGA_LITE_LINKED': linkedPackages.has('vega-lite'),
+        },
+      };
     },
 
     resolveId(id: string) {

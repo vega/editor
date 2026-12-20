@@ -1,13 +1,12 @@
 import React, {useEffect, useState} from 'react';
 import Select from 'react-select';
-import {useAppContext} from '../../context/app-context.js';
-import {isSupportedVersion} from '../../utils/vega-runtime.js';
+import type {useLibrary} from '../../context/use-library.js';
 
-const fallbackVersions = ['6.4.3', '6.4.2', '6.4.0', '6.3.1', '6.2.0', '6.1.2', '6.0.0', '5.33.1', '5.30.0', '5.25.0'];
+type Props<Runtime> = ReturnType<typeof useLibrary<Runtime>>;
 
-export default function VegaVersion() {
-  const {vegaRuntime} = useAppContext();
-  const {active, base, loading, error, selectVersion} = vegaRuntime;
+export default function VersionPicker<Runtime>(props: Props<Runtime>) {
+  const {library, active, base, loading, error, selectVersion} = props;
+  const {label, packageName, linked, fallbackVersions, isSupportedVersion, getVersion} = library;
   const [opened, setOpened] = useState(false);
   const [versions, setVersions] = useState<string[]>([]);
   const [listFailed, setListFailed] = useState(false);
@@ -17,10 +16,12 @@ export default function VegaVersion() {
     const controller = new AbortController();
     async function getVersions() {
       try {
-        const response = await fetch('https://data.jsdelivr.com/v1/package/npm/vega', {signal: controller.signal});
+        const response = await fetch(`https://data.jsdelivr.com/v1/package/npm/${packageName}`, {
+          signal: controller.signal,
+        });
         if (!response.ok) throw new Error(response.statusText);
         const releases = (await response.json()).versions.filter(isSupportedVersion);
-        if (!releases.length) throw new Error('No Vega versions available.');
+        if (!releases.length) throw new Error(`No ${label} versions available.`);
         setVersions(releases);
       } catch {
         if (controller.signal.aborted) return;
@@ -30,19 +31,20 @@ export default function VegaVersion() {
     }
     getVersions();
     return () => controller.abort();
-  }, [opened]);
+  }, [opened, label, packageName, fallbackVersions, isSupportedVersion]);
 
-  const linked = import.meta.env.VEGA_LINKED === true;
-  const defaultOption = {value: '', label: `${base.vega.version} (${linked ? 'local' : 'default'})`};
+  const inputId = `${packageName}-version`;
+  const baseVersion = getVersion(base);
+  const defaultOption = {value: '', label: `${baseVersion} (${linked ? 'local' : 'default'})`};
   const releaseOption = (version: string) => ({value: version, label: version});
-  const options = versions.filter((v) => linked || v !== base.vega.version).map(releaseOption);
-  const current = active === base ? defaultOption : releaseOption(active.vega.version);
+  const options = versions.filter((v) => linked || v !== baseVersion).map(releaseOption);
+  const current = active === base ? defaultOption : releaseOption(getVersion(active));
 
   return (
-    <div className="vega-version">
-      <label htmlFor="vega-version">Vega version</label>
+    <div className="version-picker">
+      <label htmlFor={inputId}>{label} version</label>
       <Select
-        inputId="vega-version"
+        inputId={inputId}
         value={current}
         options={[defaultOption, ...options]}
         onMenuOpen={() => setOpened(true)}
@@ -50,7 +52,11 @@ export default function VegaVersion() {
         onChange={(option) => selectVersion(option.value || null)}
         maxMenuHeight={240}
       />
-      {loading && <p role="status">Loading Vega {loading}…</p>}
+      {loading && (
+        <p role="status">
+          Loading {label} {loading}…
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {listFailed && <p role="status">Could only load a partial list of releases.</p>}
     </div>

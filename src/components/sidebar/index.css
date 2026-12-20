@@ -20,22 +20,22 @@
   }
 }
 
-.vega-version {
+.version-picker {
   margin-bottom: 24px;
 }
 
-.vega-version label {
+.version-picker label {
   display: block;
   margin-bottom: 8px;
 }
 
-.vega-version p {
+.version-picker p {
   margin: 8px 0 0;
   font-size: small;
   color: var(--extra-dark-gray-color);
 }
 
-.vega-version [role="alert"] {
+.version-picker [role="alert"] {
   color: var(--strong-color);
 }
 

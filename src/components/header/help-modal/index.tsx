@@ -1,6 +1,5 @@
 import React from 'react';
 import {GitHub, Slack} from 'react-feather';
-import {version as VL_VERSION} from 'vega-lite';
 import {version as TOOLTIP_VERSION} from 'vega-tooltip';
 import isMac from '../../../utils/isMac.js';
 import shortcuts from '../../../utils/keyboardShortcuts.js';
@@ -24,7 +23,7 @@ const keyBoardShortcuts = shortcuts.map((shortcut, i) => (
 
 export const COMMIT_HASH: string = process.env.VITE_COMMIT_HASH;
 
-const HelpModal = ({vegaVersion}: {vegaVersion: string}) => (
+const HelpModal = ({vegaVersion, vegaLiteVersion}: {vegaVersion: string; vegaLiteVersion: string}) => (
   <div className="help-modal">
     <h1>Help</h1>
     <h2>References</h2>
@@ -69,7 +68,7 @@ const HelpModal = ({vegaVersion}: {vegaVersion: string}) => (
     <h2>Versions</h2>
     <ul>
       <li>Vega: {vegaVersion}</li>
-      <li>Vega-Lite: {VL_VERSION}</li>
+      <li>Vega-Lite: {vegaLiteVersion}</li>
       <li>Vega-Tooltip: {TOOLTIP_VERSION}</li>
       <li>
         Editor: <a href={`https://github.com/vega/editor/commit/${COMMIT_HASH}`}>{COMMIT_HASH.slice(0, 7)}</a>

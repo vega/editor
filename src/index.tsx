@@ -1,7 +1,6 @@
 import * as React from 'react';
 import {createRoot} from 'react-dom/client';
 import {HashRouter} from 'react-router-dom';
-import * as vegaLite from 'vega-lite';
 
 import AppShell from './components/app-shell';
 import {AppContextProvider} from './context/app-context';
@@ -11,18 +10,7 @@ console.log('Vega Editor initializing...');
 
 if (typeof window !== 'undefined') {
   const w = window as any;
-  w.VEGA_DEBUG = {vegaLite, VEGA_LITE_VERSION: vegaLite.version};
-}
-
-if (import.meta.hot) {
-  window.addEventListener('vega-package-hmr', (event: Event) => {
-    const {packageName, module} = (event as CustomEvent).detail;
-    const w: typeof globalThis = window;
-    if (packageName === 'vega-lite' && module) {
-      w.VEGA_DEBUG.vegaLite = module;
-      w.VEGA_DEBUG.VEGA_LITE_VERSION = module.version;
-    }
-  });
+  w.VEGA_DEBUG = {};
 }
 
 try {

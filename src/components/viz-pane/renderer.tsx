@@ -1,6 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef} from 'react';
 import Split from 'react-split';
-import {version as VL_VERSION} from 'vega-lite';
 import {version as TOOLTIP_VERSION} from 'vega-tooltip';
 
 import {EDITOR_FOCUS, LAYOUT, NAVBAR, RENDERER_LABELS, WORD_SEPARATORS} from '../../constants/index.js';
@@ -39,8 +38,9 @@ interface VizPaneProps {
 
 const VizPane: React.FC<VizPaneProps> = (props) => {
   const initialSetupDone = useRef(false);
-  const {state, setState, vegaRuntime} = useAppContext();
+  const {state, setState, vegaRuntime, vegaLiteRuntime} = useAppContext();
   const {vega} = vegaRuntime.active;
+  const {vegaLite} = vegaLiteRuntime.active;
   const renderer = effectiveRenderer(state.renderer, useWebGPU());
   useEffect(() => {
     if (props.logs && !initialSetupDone.current) {
@@ -158,8 +158,8 @@ const VizPane: React.FC<VizPaneProps> = (props) => {
         </ErrorBoundary>
       </div>
       <div className="versions">
-        Vega {vega.version}, Vega-Lite {VL_VERSION}, Vega-Tooltip {TOOLTIP_VERSION}, Editor {COMMIT_HASH.slice(0, 7)},{' '}
-        {RENDERER_LABELS[renderer]} renderer
+        Vega {vega.version}, Vega-Lite {vegaLite.version}, Vega-Tooltip {TOOLTIP_VERSION}, Editor{' '}
+        {COMMIT_HASH.slice(0, 7)}, {RENDERER_LABELS[renderer]} renderer
       </div>
     </div>
   );

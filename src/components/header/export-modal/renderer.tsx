@@ -3,14 +3,14 @@ import * as React from 'react';
 import {useState} from 'react';
 import {Book, BookOpen, Code, Image, Map} from 'react-feather';
 import {version as VE_VERSION} from 'vega-embed';
-import {version as VL_VERSION} from 'vega-lite';
 import {useAppContext} from '../../../context/app-context.js';
 import {Mode} from '../../../constants/consts.js';
 import './index.css';
 
 export default function ExportModal() {
-  const {state, vegaRuntime} = useAppContext();
+  const {state, vegaRuntime, vegaLiteRuntime} = useAppContext();
   const {mergeConfig, version: VG_VERSION} = vegaRuntime.active.vega;
+  const {version: VL_VERSION} = vegaLiteRuntime.active.vegaLite;
   const {baseURL, config, mode, vegaLiteSpec, vegaSpec, view} = state;
 
   const [loadingPDF, setLoadingPDF] = useState(false);

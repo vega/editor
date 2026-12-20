@@ -48,7 +48,7 @@ cd VEGA_EDITOR_DIR
 npm link vega
 ```
 
-Restart the development server after linking. The version picker (in Settings) marks a linked Vega checkout as **local** and selects it by default. You can switch to a published release and back while working on the same spec.
+Restart the development server after linking. The version pickers (in Settings) mark a linked Vega or Vega-Lite checkout as **local** and select it by default. You can switch to a published release and back while working on the same spec.
 
 The Vega editor supports [React Developer Tools](https://github.com/facebook/react-devtools) and [Redux DevTools](https://github.com/zalmoxisus/redux-devtools-extension).
 

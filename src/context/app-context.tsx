@@ -16,9 +16,11 @@ import React from 'react';
 import {State, DEFAULT_STATE} from '../constants/default-state';
 import {dispatchingLogger} from '../utils/logger';
 import {useVegaRuntime} from './use-vega-runtime.js';
+import {useVegaLiteRuntime} from './use-vega-lite-runtime.js';
 
 export type AppContextType = {
   vegaRuntime: ReturnType<typeof useVegaRuntime>;
+  vegaLiteRuntime: ReturnType<typeof useVegaLiteRuntime>;
   state: State;
   setState: Dispatch<SetStateAction<State>>;
   editorRef: MutableRefObject<editor.IStandaloneCodeEditor | null>;
@@ -36,6 +38,7 @@ function filterPersistedState(state: State): Partial<State> {
 
 export const AppContextProvider: FC<PropsWithChildren> = ({children}) => {
   const vegaRuntime = useVegaRuntime();
+  const vegaLiteRuntime = useVegaLiteRuntime();
   const [state, setState] = useState<State>(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -67,7 +70,11 @@ export const AppContextProvider: FC<PropsWithChildren> = ({children}) => {
     dispatchingLogger.updateCurrentState(state);
   }, [state]);
 
-  return <AppContext.Provider value={{state, setState, editorRef, vegaRuntime}}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={{state, setState, editorRef, vegaRuntime, vegaLiteRuntime}}>
+      {children}
+    </AppContext.Provider>
+  );
 };
 
 export const useAppContext = () => useContext(AppContext);

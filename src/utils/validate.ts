@@ -1,7 +1,6 @@
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import {LocalLogger} from './logger.js';
-import vegaLiteSchema from 'vega-lite/vega-lite-schema.json';
 import schema from 'ajv/lib/refs/json-schema-draft-06.json';
 
 // Each release can reuse a schema ID. Keep its compiled validator with its runtime.
@@ -19,5 +18,3 @@ export function createValidator(specSchema: object) {
     }
   };
 }
-
-export const validateVegaLite = createValidator(vegaLiteSchema);
