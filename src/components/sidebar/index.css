@@ -39,8 +39,8 @@
   color: var(--strong-color);
 }
 
-.version-picker ::-webkit-scrollbar-thumb {
-  background: var(--dark-gray-color);
+.version-picker ::-webkit-scrollbar {
+  width: 0;
 }
 
 .select-container {
