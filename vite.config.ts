@@ -9,6 +9,7 @@ import packageJson from './package.json' with {type: 'json'};
 const commitHash = execSync('git rev-parse HEAD', {encoding: 'utf8'}).trim();
 
 const nodeModulesPath = resolve(import.meta.dirname, 'node_modules');
+const editorEntry = resolve(import.meta.dirname, 'index.html');
 
 const vegaCdn = `https://cdn.jsdelivr.net/npm/vega@${packageJson.config.vegaCdnVersion}`;
 const vegaSchemaImport = 'vega/vega-schema.json';
@@ -55,22 +56,6 @@ function createVegaHMRPlugin() {
     apply: 'serve' as const,
     enforce: 'pre' as const,
 
-    config() {
-      return {
-        define: {
-          'import.meta.env.VEGA_LINKED': linkedPackages.has('vega'),
-          'import.meta.env.VEGA_LITE_LINKED': linkedPackages.has('vega-lite'),
-        },
-      };
-    },
-
-    resolveId(id: string) {
-      if (id === vegaSchemaImport && linkedPackages.has('vega') && existsSync(vegaSchemaPath)) {
-        return vegaSchemaPath;
-      }
-      return linkedPackages.get(id)?.entry ?? null;
-    },
-
     configureServer(server: {watcher: {add: (path: string) => void}}) {
       for (const {srcDir} of linkedPackages.values()) {
         server.watcher.add(srcDir);
@@ -106,16 +91,29 @@ export default defineConfig({
     react(),
     createVegaHMRPlugin(),
     {
-      name: 'vega-cdn',
+      name: 'vega-packages',
       enforce: 'pre',
-      apply: () => !process.env.VITEST,
       resolveId(source, importer) {
+        // Vega re-exports its scenegraph, including the renderer registry used by WebGPU.
+        if (!process.env.VITEST && source === 'vega-scenegraph' && importer?.includes('/vega-webgpu/')) {
+          return this.resolve('vega', importer, {skipSelf: false});
+        }
+        const building = this.environment.mode === 'build';
+        if (source === vegaSchemaImport && linkedPackages.has('vega')) {
+          if (existsSync(vegaSchemaPath)) return vegaSchemaPath;
+          if (building) {
+            this.error('Build the linked Vega package before building the editor to generate its JSON schema.');
+          }
+        }
+        const linked = linkedPackages.get(source);
+        if (linked) {
+          // Resolve the installed package's browser exports in production. Some source
+          // entry points are Node-specific (for example, vega-loader).
+          return building ? this.resolve(source, editorEntry, {skipSelf: true}) : linked.entry;
+        }
+        if (process.env.VITEST) return null;
         if (source === vegaSchemaImport) {
           return hasDefaultSchema ? vegaSchemaPath : vegaSchemaModule;
-        }
-        // Vega re-exports its scenegraph, including the renderer registry used by WebGPU.
-        if (source === 'vega-scenegraph' && importer?.includes('/vega-webgpu/')) {
-          return this.resolve('vega', importer, {skipSelf: false});
         }
         return source === 'vega' ? {id: `${vegaCdn}/+esm`, external: true} : null;
       },
@@ -133,6 +131,8 @@ export default defineConfig({
   ],
 
   define: {
+    'import.meta.env.VEGA_LINKED': linkedPackages.has('vega'),
+    'import.meta.env.VEGA_LITE_LINKED': linkedPackages.has('vega-lite'),
     'process.env.VITE_COMMIT_HASH': JSON.stringify(commitHash),
     'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV),
   },
