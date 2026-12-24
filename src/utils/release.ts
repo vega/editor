@@ -11,7 +11,6 @@ export interface Library<Runtime extends {schema: object}> {
   fallbackVersions: string[];
   isSupportedVersion: (version: unknown) => version is string;
   getVersion: (runtime: Runtime) => string;
-  loadDefault?: (signal: AbortSignal) => Promise<Runtime>;
   loadRelease: (version: string) => Promise<Runtime>;
   createRuntime: (module: any, schema: object) => Runtime;
 }
