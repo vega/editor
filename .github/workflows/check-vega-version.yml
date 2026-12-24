@@ -1,0 +1,33 @@
+name: Check default Vega version
+
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Compare the editor pin with npm latest
+        shell: bash
+        run: |
+          pinned=$(node -p 'require("./package.json").config.vegaCdnVersion')
+          latest=$(npm view vega@latest version)
+
+          if [[ "$pinned" != "$latest" ]]; then
+            echo "::error file=package.json::config.vegaCdnVersion is $pinned. Update it to Vega $latest, the current npm latest release."
+            exit 1
+          fi
+
+          echo "The editor defaults to Vega $latest, the current npm latest release."
