@@ -11,6 +11,20 @@ export function useLibrary<Runtime extends {schema: object}>(library: Library<Ru
   const active = release ?? base;
 
   useEffect(() => {
+    if (library.linked || !library.loadDefault) return;
+    const controller = new AbortController();
+    library.loadDefault(controller.signal).then(
+      (runtime) => {
+        if (!controller.signal.aborted) setBase(runtime);
+      },
+      () => {
+        // The editor already has a working runtime if the latest release is unavailable.
+      },
+    );
+    return () => controller.abort();
+  }, [library]);
+
+  useEffect(() => {
     if (!import.meta.hot) return;
     const onUpdate = (event: Event) => {
       const {packageName, module} = (event as CustomEvent<{packageName: string; module: unknown}>).detail;

@@ -1,5 +1,6 @@
 import * as defaultVega from 'vega';
 import defaultSchema from 'vega/vega-schema.json';
+import {gt} from 'semver';
 import addProjections from './addProjections.js';
 import {fetchRelease, isExactVersion} from './release.js';
 import {createValidator} from './validate.js';
@@ -22,6 +23,22 @@ export function createRuntime(vega: Vega, schema: object) {
 
 export const defaultRuntime = createRuntime(defaultVega, defaultSchema);
 export type VegaRuntime = typeof defaultRuntime;
+
+export async function loadLatestVega(signal: AbortSignal): Promise<VegaRuntime> {
+  const response = await fetch('https://data.jsdelivr.com/v1/package/npm/vega', {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+  });
+  if (!response.ok) {
+    throw new Error(`Could not look up the latest Vega release (HTTP ${response.status}).`);
+  }
+  const {tags} = await response.json();
+  const version = tags?.latest;
+  if (!isSupportedVersion(version) || !gt(version, defaultVega.version)) {
+    return defaultRuntime;
+  }
+  signal.throwIfAborted();
+  return loadVegaRelease(version);
+}
 
 export async function loadVegaRelease(version: string): Promise<VegaRuntime> {
   if (!isSupportedVersion(version)) {

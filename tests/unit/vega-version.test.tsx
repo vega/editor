@@ -63,6 +63,55 @@ describe('Vega runtime selection', () => {
     expect(loaded.schemaUrl).toBe('https://vega.github.io/schema/vega/v5.json');
   });
 
+  it('uses the latest published release as the default without overriding a manual selection', async () => {
+    const latestVersion = `${Number(defaultRuntime.vega.version.split('.')[0]) + 1}.0.0`;
+    const latest = {...defaultRuntime.vega, version: latestVersion};
+    const older = {...defaultRuntime, vega: {...defaultRuntime.vega, version: '5.33.1'}};
+    const metadata = Promise.withResolvers<{ok: boolean; json: () => Promise<object>}>();
+    const schema = {type: 'object'};
+    const fetchRelease = vi
+      .fn()
+      .mockReturnValueOnce(metadata.promise)
+      .mockResolvedValue({ok: true, json: async () => schema});
+    vi.stubGlobal('fetch', fetchRelease);
+    vi.spyOn(loader, 'init').mockResolvedValue(undefined);
+    const amd = vi.fn((_modules, resolve) => resolve(latest));
+    vi.stubGlobal('require', amd);
+    vi.spyOn(releases, 'loadVegaRelease').mockResolvedValue(older);
+
+    const {result} = renderHook(useVegaRuntime);
+    expect(result.current.active).toBe(defaultRuntime);
+    await act(() => result.current.selectVersion('5.33.1'));
+    await act(async () => {
+      metadata.resolve({ok: true, json: async () => ({tags: {latest: latestVersion}})});
+    });
+    expect(result.current.active).toBe(older);
+
+    await act(() => result.current.selectVersion(null));
+    const base = `https://cdn.jsdelivr.net/npm/vega@${latestVersion}/build`;
+    expect(amd.mock.calls[0][0]).toEqual([`${base}/vega.min.js`]);
+    expect(fetchRelease.mock.calls[1][0]).toBe(`${base}/vega-schema.json`);
+    expect(result.current.active.vega).toBe(latest);
+    expect(result.current.active.schema).toBe(schema);
+  });
+
+  it('keeps the startup runtime if the latest release cannot be downloaded', async () => {
+    const latestVersion = `${Number(defaultRuntime.vega.version.split('.')[0]) + 1}.0.0`;
+    const fetchRelease = vi
+      .fn()
+      .mockResolvedValueOnce({ok: true, json: async () => ({tags: {latest: latestVersion}})})
+      .mockResolvedValue({ok: false});
+    vi.stubGlobal('fetch', fetchRelease);
+    vi.spyOn(loader, 'init').mockResolvedValue(undefined);
+    vi.stubGlobal('require', vi.fn((_modules, resolve) => resolve({...defaultRuntime.vega, version: latestVersion})));
+
+    const {result} = renderHook(useVegaRuntime);
+    await act(async () => {});
+    expect(fetchRelease).toHaveBeenCalledTimes(2);
+    expect(result.current.active).toBe(defaultRuntime);
+    expect(result.current.error).toBeNull();
+  });
+
   it('re-renders the current spec with the chosen Vega and can restore the default', {timeout: 15000}, async () => {
     seedValidVegaLiteSpec();
     const parse = vi.fn(defaultRuntime.vega.parse);
