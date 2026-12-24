@@ -11,14 +11,15 @@ const commitHash = execSync('git rev-parse HEAD', {encoding: 'utf8'}).trim();
 const nodeModulesPath = resolve(import.meta.dirname, 'node_modules');
 const editorEntry = resolve(import.meta.dirname, 'index.html');
 
-const vegaCdn = `https://cdn.jsdelivr.net/npm/vega@${packageJson.config.vegaCdnVersion}`;
+const vegaVersion = packageJson.dependencies['vega-cli'];
+const vegaCdn = `https://cdn.jsdelivr.net/npm/vega@${vegaVersion}`;
 const vegaSchemaImport = 'vega/vega-schema.json';
 const vegaSchemaPath = resolve(nodeModulesPath, 'vega/build/vega-schema.json');
 const vegaSchemaModule = '\0vega-cdn-schema';
 const installedVega = resolve(nodeModulesPath, 'vega/package.json');
 const hasDefaultSchema =
   existsSync(vegaSchemaPath) &&
-  JSON.parse(readFileSync(installedVega, 'utf8')).version === packageJson.config.vegaCdnVersion;
+  JSON.parse(readFileSync(installedVega, 'utf8')).version === vegaVersion;
 
 const isVegaPackage = (packageName: string): boolean => packageName === 'vega' || packageName.startsWith('vega-');
 
