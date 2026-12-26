@@ -57,7 +57,6 @@ test.describe('PostMessage Mode Switching', () => {
       spec: vegaSpec,
       mode: 'vega',
     });
-    await homePage.waitForVisualizationUpdate();
     await homePage.expectVisualizationToBeVisible();
     await homePage.expectVisualizationToHaveContent();
     await homePage.expectNoErrors();
@@ -68,7 +67,6 @@ test.describe('PostMessage Mode Switching', () => {
       spec: vegaLiteSpec,
       mode: 'vega-lite',
     });
-    await homePage.waitForVisualizationUpdate();
     await homePage.expectVisualizationToBeVisible();
     await homePage.expectVisualizationToHaveContent();
     await homePage.expectNoErrors();

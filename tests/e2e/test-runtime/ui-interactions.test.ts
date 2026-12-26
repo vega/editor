@@ -20,7 +20,6 @@ test.describe('UI interactions - resizing', () => {
   test.beforeEach(async ({page}) => {
     homePage = new HomePage(page);
     await homePage.goto();
-    await homePage.waitForStableUI();
   });
 
   test('resize main split (input vs visualization) via gutter drag', async ({page}) => {
@@ -38,7 +37,6 @@ test.describe('UI interactions - resizing', () => {
     expect(leftBefore && rightBefore).toBeTruthy();
 
     await dragBy(page, '.main-pane > .gutter', 150, 0);
-    await homePage.waitForStableUI();
 
     const leftAfter = await leftPane.boundingBox();
     const rightAfter = await rightPane.boundingBox();
@@ -72,7 +70,6 @@ test.describe('UI interactions - resizing', () => {
     expect(topBefore && bottomBefore).toBeTruthy();
 
     await dragBy(page, '.editor-splitPane .gutter', 0, -100);
-    await homePage.waitForStableUI();
 
     const topAfter = await topPane.boundingBox();
     const bottomAfter = await bottomPane.boundingBox();

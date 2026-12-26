@@ -77,11 +77,16 @@ export class HomePage extends BasePage {
   async switchMode(mode: 'Vega' | 'Vega-Lite') {
     await this.modeSwitcher.click();
     await this.page.click(`text="${mode}"`);
-    await this.waitForStableUI();
+    await expect(this.modeSwitcher.locator('.mode-switcher__single-value')).toHaveText(mode);
+    // The custom route replaces the previous spec after the mode label changes.
+    const schema = mode === 'Vega' ? /schema\/vega\/v/ : /schema\/vega-lite\/v/;
+    await expect(async () => {
+      expect(JSON.parse(await this.getEditorContent())).toEqual({$schema: expect.stringMatching(schema)});
+    }).toPass({timeout: 5000});
   }
 
   async getCurrentMode(): Promise<string> {
-    const modeElement = await this.modeSwitcher.locator('.mode-switcher__single-value');
+    const modeElement = this.modeSwitcher.locator('.mode-switcher__single-value');
     return await modeElement.textContent();
   }
 
@@ -111,8 +116,9 @@ export class HomePage extends BasePage {
   }
 
   async toggleSettings() {
+    const wasOpen = await this.isSettingsOpen();
     await this.settingsButton.click();
-    await this.waitForStableUI();
+    await expect(this.sidebar).toBeVisible({visible: !wasOpen});
   }
 
   async isSettingsOpen(): Promise<boolean> {
@@ -125,14 +131,12 @@ export class HomePage extends BasePage {
   }
 
   async typeInEditor(text: string) {
-    // Using Monaco editor API directly
-    await this.page.evaluate((content) => {
-      const editor = (window as any).monaco?.editor?.getModels()?.[0];
-      if (editor) {
-        editor.setValue(content);
-      }
-    }, text);
-    await this.waitForStableUI();
+    await this.page.evaluate((content) => (window as any).monaco.editor.getModels()[0].setValue(content), text);
+    // Wait for the debounced edit to reach application state, including invalid specs.
+    await this.page.waitForFunction(
+      (content) => JSON.parse(localStorage.getItem('state') ?? '{}').editorString === content,
+      text,
+    );
   }
 
   async getEditorContent(): Promise<string> {
@@ -147,78 +151,23 @@ export class HomePage extends BasePage {
   }
 
   async expectVisualizationToHaveContent() {
-    await this.page.waitForFunction(
-      () => {
-        const container = document.querySelector('.chart-container');
-        if (!container) return false;
-
-        const visElement = container.querySelector('[aria-label="visualization"]');
-
-        const hasCanvasOrSvg = (root: ParentNode | null) => {
-          if (!root) return false;
-          const canvas = root.querySelector('canvas');
-          if (canvas && canvas.width > 0 && canvas.height > 0) return true;
-          const svg = root.querySelector('svg');
-          if (svg) return true;
-          return false;
-        };
-
-        if (hasCanvasOrSvg(visElement)) return true;
-
-        if (hasCanvasOrSvg(container)) return true;
-        const embed = container.querySelector('.vega-embed');
-        if (hasCanvasOrSvg(embed)) return true;
-
-        return false;
-      },
-      {timeout: 10000},
-    );
+    await expect(this.page.locator('.chart-container .marks').first()).toBeVisible({timeout: 10000});
   }
 
   async expectErrorToBeShown() {
-    // checking for errors
-    const hasError = await this.page.evaluate(() => {
-      // Check for error indicators in the debug pane header
-      const errorElements = document.querySelectorAll('.pane-header .error, .error-pane .error #error-indicator');
-      return errorElements.length > 0;
-    });
-
-    if (hasError) {
-      const isOpen = await this.page.evaluate(() => {
-        const header = document.querySelector('.pane-header');
-        return header != null && header.querySelector('.ChevronDown') != null;
-      });
-      if (!isOpen) {
-        await this.page.locator('.pane-header').click();
-        await this.waitForStableUI();
-      }
-      await this.page.locator('.tabs-nav .logs-text').click();
-      await this.waitForStableUI();
-
-      const errorPaneExists = await this.errorPane.count();
-      expect(errorPaneExists).toBeGreaterThan(0);
-    } else {
-      console.log('expectErrorToBeShown called but no errors found in DOM');
-    }
+    await expect(this.page.locator('#error-indicator')).toBeVisible();
+    await this.page.locator('.tabs-nav .logs-text').click();
+    await expect(this.errorPane).toBeVisible();
   }
 
   async expectNoErrors() {
-    const hasErrors = await this.page.evaluate(() => {
-      const errorElements = document.querySelectorAll('.pane-header .error, .error-pane .error');
-      return errorElements.length > 0;
-    });
-
-    expect(hasErrors).toBe(false);
-  }
-
-  async waitForVisualizationUpdate() {
-    await this.page.waitForTimeout(1000);
+    await expect(this.page.locator('.pane-header .error, .error-pane .error')).toHaveCount(0);
   }
 
   async postMessage(data: {spec: string; mode: 'vega' | 'vega-lite'}) {
     await this.page.evaluate((messageData) => {
       window.postMessage(messageData, '*');
     }, data);
-    await this.waitForStableUI();
+    await expect.poll(() => this.getEditorContent()).toBe(data.spec);
   }
 }

@@ -16,7 +16,6 @@ test.describe('Share functionality - Via URL', () => {
     homePage = new HomePage(page);
     await homePage.goto();
     await homePage.typeInEditor(vlSpec);
-    await homePage.waitForVisualizationUpdate();
   });
 
   function extractCompressedFromUrl(url: string): {compressed: string; isFullscreen: boolean} {
@@ -32,7 +31,7 @@ test.describe('Share functionality - Via URL', () => {
     return {compressed, isFullscreen};
   }
 
-  test('generates URL and compression roundtrip works', async ({page, context}) => {
+  test('generates URL and compression roundtrip works', async ({page}) => {
     await homePage.openShareModal();
 
     const share = page.locator('.share-modal');
@@ -60,17 +59,7 @@ test.describe('Share functionality - Via URL', () => {
     expect(decompressed).toBe(expectedMin);
 
     await expect(popup.locator('.app-container')).toBeVisible();
-    await popup.waitForTimeout(500);
-    const hasContent = await popup.evaluate(() => {
-      const container = document.querySelector('.chart-container');
-      if (!container) return false;
-      const selectors = ['#vis svg', '#vis canvas', '.vega-embed svg', '.vega-embed canvas', 'svg', 'canvas'];
-      for (const sel of selectors) {
-        if ((container.querySelectorAll(sel) || []).length > 0) return true;
-      }
-      return false;
-    });
-    expect(hasContent).toBe(true);
+    await expect(popup.locator('.chart-container .marks').first()).toBeVisible();
 
     await popup.close();
   });

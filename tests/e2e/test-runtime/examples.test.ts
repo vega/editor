@@ -35,8 +35,6 @@ test.describe('Examples Functionality', () => {
     await homePage.openExamples();
     await examplesModal.expectModalToBeOpen();
 
-    await homePage.waitForStableUI();
-
     const exampleCount = await examplesModal.getExampleCount();
     expect(exampleCount).toBeGreaterThan(0);
 
@@ -45,7 +43,6 @@ test.describe('Examples Functionality', () => {
     if (exampleTitles.length > 0) {
       await examplesModal.loadExampleByName(exampleTitles[0]);
 
-      await homePage.waitForVisualizationUpdate();
       await homePage.expectVisualizationToBeVisible();
       await homePage.expectVisualizationToHaveContent();
 
@@ -60,11 +57,9 @@ test.describe('Examples Functionality', () => {
     const exampleTitles = await examplesModal.getExampleTitles();
     if (exampleTitles.length > 0) {
       await examplesModal.loadExampleByName(exampleTitles[0]);
-      await homePage.waitForVisualizationUpdate();
 
-      const editorContent = await homePage.getEditorContent();
-      expect(editorContent).toContain('vega-lite');
-      await homePage.expectVisualizationToBeVisible();
+      await homePage.expectVisualizationToHaveContent();
+      expect(await homePage.getEditorContent()).toContain('vega-lite');
     }
 
     await homePage.switchMode('Vega');
@@ -73,12 +68,11 @@ test.describe('Examples Functionality', () => {
     const vegaExamples = await examplesModal.getExampleTitles();
     if (vegaExamples.length > 0) {
       await examplesModal.loadExampleByName(vegaExamples[0]);
-      await homePage.waitForVisualizationUpdate();
 
+      await homePage.expectVisualizationToHaveContent();
       const vegaContent = await homePage.getEditorContent();
       expect(vegaContent).toContain('"$schema"');
       expect(vegaContent).toContain('vega/v');
-      await homePage.expectVisualizationToBeVisible();
     }
   });
 
@@ -105,13 +99,11 @@ test.describe('Examples Functionality', () => {
 
     if (categories.length > 1) {
       await examplesModal.selectCategory(categories[1]);
-      await homePage.waitForStableUI();
 
       const examplesInCategory = await examplesModal.getExampleCount();
       expect(examplesInCategory).toBeGreaterThan(0);
 
       await examplesModal.selectCategory(categories[0]);
-      await homePage.waitForStableUI();
 
       const examplesInFirstCategory = await examplesModal.getExampleCount();
       expect(examplesInFirstCategory).toBeGreaterThan(0);
@@ -124,17 +116,10 @@ test.describe('Examples Functionality', () => {
 
     const titles = await examplesModal.getExampleTitles();
     if (titles.length > 0) {
-      await homePage.page.route('**/spec/**', (route) => {
-        if (Math.random() < 0.1) {
-          route.abort();
-        } else {
-          route.continue();
-        }
-      });
-
+      await homePage.page.route('**/spec/**', (route) => route.abort());
+      const failed = homePage.page.waitForEvent('requestfailed', (request) => request.url().includes('/spec/'));
       await examplesModal.loadExampleByName(titles[0]);
-      await homePage.waitForStableUI();
-
+      await failed;
       await homePage.expectPageToBeLoaded();
     }
   });

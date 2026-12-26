@@ -17,7 +17,6 @@ test.describe('Settings and Renderer', () => {
     homePage = new HomePage(page);
     await homePage.goto();
     await homePage.typeInEditor(baseSpec);
-    await homePage.waitForVisualizationUpdate();
     await homePage.expectVisualizationToBeVisible();
   });
 
@@ -28,10 +27,8 @@ test.describe('Settings and Renderer', () => {
     const colorInput = homePage.page.locator('.settings input[type="color"]');
     await expect(colorInput).toBeVisible();
     await colorInput.fill('#eeeeee');
-    await homePage.waitForStableUI();
 
-    const bg = await homePage.page.locator('.chart').evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(bg).toMatch(/rgb\(238,\s*238,\s*238\)/);
+    await expect(homePage.page.locator('.chart')).toHaveCSS('background-color', 'rgb(238, 238, 238)');
   });
 
   test('switch renderer between SVG and Canvas', async () => {
@@ -42,14 +39,10 @@ test.describe('Settings and Renderer', () => {
     await expect(canvasRadio).toBeVisible();
 
     await canvasRadio.click();
-    await homePage.waitForVisualizationUpdate();
-    const canvasCount = await homePage.page.locator('.chart-container canvas').count();
-    expect(canvasCount).toBeGreaterThan(0);
+    await expect(homePage.page.locator('.chart-container canvas.marks')).toBeVisible();
 
     await svgRadio.click();
-    await homePage.waitForVisualizationUpdate();
-    const svgCount = await homePage.page.locator('.chart-container svg').count();
-    expect(svgCount).toBeGreaterThan(0);
+    await expect(homePage.page.locator('.chart-container svg.marks')).toBeVisible();
   });
 
   test('offer WebGPU only where the browser has an adapter', async () => {
@@ -62,7 +55,6 @@ test.describe('Settings and Renderer', () => {
     if (!hasAdapter) return;
 
     await webgpuRadio.click();
-    await homePage.waitForVisualizationUpdate();
     const canvas = homePage.page.locator('.chart-container canvas.marks');
     await expect(canvas).toHaveCount(1);
     expect(await canvas.evaluate((el: HTMLCanvasElement) => !!el.getContext('webgpu'))).toBe(true);
@@ -81,7 +73,7 @@ test.describe('Settings and Renderer', () => {
     await expect(hoverSelect).toBeVisible();
     await hoverSelect.click();
     await homePage.page.locator('.hover-enable-dropdown__option', {hasText: 'On'}).click();
-    await homePage.waitForStableUI();
+    await expect(hoverSelect).toContainText('On');
 
     await homePage.toggleSettings();
     expect(await homePage.isSettingsOpen()).toBe(false);
