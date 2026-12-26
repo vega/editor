@@ -16,6 +16,7 @@ const library: Library<VegaRuntime> = {
   linked: import.meta.env.VEGA_LINKED === true,
   defaultRuntime,
   fallbackVersions: [
+    '6.4.5',
     '6.4.4',
     '6.4.3',
     '6.4.2',
