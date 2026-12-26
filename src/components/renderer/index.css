@@ -30,14 +30,23 @@
   left: 0;
   width: 100vw;
   height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  color: inherit;
   overflow: auto;
-  display: flex;
   align-items: center;
   background: var(--white-color);
   z-index: 15;
 }
 
-.fullscreen-chart > div {
+.fullscreen-chart[open] {
+  display: flex;
+}
+
+.fullscreen-chart > .chart {
   margin: auto;
 }
 
@@ -50,6 +59,7 @@
   top: 0;
   right: 0;
   padding: 10px;
+  border: 0;
   background-color: rgba(247, 246, 246, 0.6);
   cursor: pointer;
 }
