@@ -36,28 +36,18 @@ export class ExamplesModal extends BasePage {
   }
 
   async selectCategory(category: string) {
-    await this.page.click(`.button-groups button:has-text("${category}")`);
-    await this.waitForStableUI();
+    const button = this.categoryTabs.getByRole('button', {name: category, exact: true});
+    await button.click();
+    await expect(button).toHaveClass(/selected/);
   }
 
   async getExampleCount(): Promise<number> {
     return await this.exampleItems.count();
   }
 
-  async selectExample(name: string) {
-    const example = this.page.locator(`.item:has(.name:text("${name}"))`).first();
-    await example.click();
-    await this.waitForStableUI();
-  }
-
-  async loadSelectedExample() {
-    await this.waitForStableUI();
-    await this.expectModalToBeClosed();
-  }
-
   async loadExampleByName(name: string) {
-    await this.selectExample(name);
-    await this.loadSelectedExample();
+    await this.page.locator(`.item:has(.name:text("${name}"))`).first().click();
+    await this.expectModalToBeClosed();
   }
 
   async getAvailableCategories(): Promise<string[]> {

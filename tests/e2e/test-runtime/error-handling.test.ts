@@ -26,16 +26,9 @@ test.describe('Error Handling', () => {
 }`; // Missing closing bracket
 
     await homePage.typeInEditor(invalidJson);
-    await homePage.waitForVisualizationUpdate();
 
-    await homePage.waitForStableUI();
-
-    if (await homePage.errorPane.isVisible()) {
-      const errorText = await homePage.errorPane.textContent();
-      if (errorText && errorText.trim()) {
-        expect(errorText.toLowerCase()).toMatch(/(json|syntax|error)/);
-      }
-    }
+    await homePage.expectErrorToBeShown();
+    await expect(homePage.errorPane).toContainText(/(json|syntax|error)/i);
   });
 
   test('should show expression parse error for invalid Vega-Lite expression', async () => {
@@ -61,9 +54,6 @@ test.describe('Error Handling', () => {
 }`;
 
     await homePage.typeInEditor(invalidSpec);
-    await homePage.waitForVisualizationUpdate();
-
-    await homePage.page.waitForSelector('#error-indicator', {state: 'visible'});
 
     await homePage.expectErrorToBeShown();
     const errorText = (await homePage.errorPane.textContent()) || '';
@@ -88,16 +78,9 @@ test.describe('Error Handling', () => {
 }`;
 
     await homePage.typeInEditor(invalidMarkSpec);
-    await homePage.waitForVisualizationUpdate();
 
-    await homePage.waitForStableUI();
-
-    if (await homePage.errorPane.isVisible()) {
-      const errorText = await homePage.errorPane.textContent();
-      if (errorText && errorText.trim()) {
-        expect(errorText.toLowerCase()).toMatch(/(mark|invalid|error)/);
-      }
-    }
+    await homePage.expectErrorToBeShown();
+    await expect(homePage.errorPane).toContainText(/(mark|invalid|error)/i);
   });
 
   test('should handle missing required fields', async () => {
@@ -117,9 +100,6 @@ test.describe('Error Handling', () => {
 }`;
 
     await homePage.typeInEditor(missingFieldsSpec);
-    await homePage.waitForVisualizationUpdate();
-
-    await homePage.waitForStableUI();
 
     await homePage.expectPageToBeLoaded();
   });
@@ -138,9 +118,6 @@ test.describe('Error Handling', () => {
 }`;
 
     await homePage.typeInEditor(invalidDataSpec);
-    await homePage.waitForVisualizationUpdate();
-
-    await homePage.waitForStableUI();
 
     if (await homePage.errorPane.isVisible()) {
       const errorText = await homePage.errorPane.textContent();
@@ -166,16 +143,12 @@ test.describe('Error Handling', () => {
 }`;
 
     await homePage.typeInEditor(invalidSchemaSpec);
-    await homePage.waitForVisualizationUpdate();
-
-    await homePage.waitForStableUI();
 
     await homePage.expectPageToBeLoaded();
   });
 
   test('should handle empty specification', async () => {
     await homePage.typeInEditor('{}');
-    await homePage.waitForVisualizationUpdate();
 
     const hasError = await homePage.errorPane.isVisible();
     const hasVisualization = await homePage.visualization.isVisible();
@@ -201,9 +174,7 @@ test.describe('Error Handling', () => {
 }`;
 
     await homePage.typeInEditor(circularSpec);
-    await homePage.waitForVisualizationUpdate();
 
-    await homePage.waitForStableUI();
     await homePage.expectPageToBeLoaded();
   });
 
@@ -221,15 +192,14 @@ test.describe('Error Handling', () => {
 }`;
 
     await homePage.typeInEditor(invalidSpec);
-    await homePage.waitForVisualizationUpdate();
 
     await homePage.expectErrorToBeShown();
 
     const validSpec = invalidSpec.replace('"invalid-mark"', '"bar"');
     await homePage.typeInEditor(validSpec);
-    await homePage.waitForVisualizationUpdate();
+    await homePage.expectVisualizationToBeVisible();
+    await homePage.expectNoErrors();
 
-    await homePage.waitForStableUI();
     await homePage.expectPageToBeLoaded();
   });
 
@@ -247,9 +217,6 @@ test.describe('Error Handling', () => {
 }`;
 
     await homePage.typeInEditor(externalDataSpec);
-    await homePage.waitForVisualizationUpdate();
-
-    await homePage.waitForStableUI();
 
     if (await homePage.errorPane.isVisible()) {
       const errorText = await homePage.errorPane.textContent();
@@ -266,16 +233,13 @@ test.describe('Error Handling', () => {
 }`;
 
     await homePage.typeInEditor(invalidVegaLiteSpec);
-    await homePage.waitForVisualizationUpdate();
     await homePage.expectErrorToBeShown();
 
     await homePage.switchMode('Vega');
-    await homePage.waitForStableUI();
 
     await homePage.expectPageToBeLoaded();
 
     await homePage.switchMode('Vega-Lite');
-    await homePage.waitForStableUI();
 
     await homePage.expectPageToBeLoaded();
   });
@@ -294,7 +258,6 @@ test.describe('Error Handling', () => {
 
     for (const errorCase of commonErrors) {
       await homePage.typeInEditor(errorCase.spec);
-      await homePage.waitForVisualizationUpdate();
 
       if (await homePage.errorPane.isVisible()) {
         const errorText = await homePage.errorPane.textContent();

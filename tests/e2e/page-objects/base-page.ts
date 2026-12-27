@@ -16,15 +16,8 @@ export class BasePage {
     // Wait for the main app container to be visible
     await this.page.waitForSelector('.app-container', {state: 'visible'});
 
-    // Wait for Monaco editor to load
-    await this.page.waitForFunction(() => {
-      return (window as any).monaco && (window as any).monaco.editor;
-    });
-  }
-
-  async waitForStableUI() {
-    // Wait for any animations or async operations to complete
-    await this.page.waitForTimeout(500);
+    // Monaco is available before the spec editor has mounted.
+    await this.page.waitForFunction(() => (window as any).monaco?.editor.getEditors().length > 0);
   }
 
   // Common utility methods

@@ -26,7 +26,6 @@ test.describe('Themes functionality', () => {
     homePage = new HomePage(page);
     await homePage.goto();
     await homePage.typeInEditor(vlSpec);
-    await homePage.waitForVisualizationUpdate();
   });
 
   test('selecting a theme updates runtime config', async ({page}) => {
@@ -36,11 +35,8 @@ test.describe('Themes functionality', () => {
     expect(darkTheme).toBeTruthy();
 
     await page.selectOption('#config-select', 'dark');
-    await homePage.waitForVisualizationUpdate();
 
-    const debugConfig = await readDebugConfig(page);
-    expect(debugConfig).toBeTruthy();
-    expect(debugConfig).toMatchObject(darkTheme);
+    await expect.poll(() => readDebugConfig(page)).toMatchObject(darkTheme);
   });
 
   test('switching between themes changes config, switching to custom resets it', async ({page}) => {
@@ -51,20 +47,12 @@ test.describe('Themes functionality', () => {
     expect(ggplot2 && excel).toBeTruthy();
 
     await page.selectOption('#config-select', 'ggplot2');
-    await homePage.waitForVisualizationUpdate();
-    const cfg1 = await readDebugConfig(page);
-    expect(cfg1).toMatchObject(ggplot2);
+    await expect.poll(() => readDebugConfig(page)).toMatchObject(ggplot2);
 
     await page.selectOption('#config-select', 'excel');
-    await homePage.waitForVisualizationUpdate();
-    const cfg2 = await readDebugConfig(page);
-    expect(cfg2).toMatchObject(excel);
-
-    expect(JSON.stringify(cfg1)).not.toEqual(JSON.stringify(cfg2));
+    await expect.poll(() => readDebugConfig(page)).toMatchObject(excel);
 
     await page.selectOption('#config-select', 'custom');
-    await homePage.waitForVisualizationUpdate();
-    const cfg3 = await readDebugConfig(page);
-    expect(cfg3).toEqual({});
+    await expect.poll(() => readDebugConfig(page)).toEqual({});
   });
 });

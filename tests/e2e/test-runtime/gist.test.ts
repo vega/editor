@@ -58,8 +58,6 @@ test.describe('Gist Integration', () => {
     await homePage.page.goto(gistUrl);
     await homePage.waitForPageLoad();
 
-    await homePage.waitForStableUI();
-
     const editorContent = await homePage.getEditorContent();
 
     expect(editorContent.length).toBeGreaterThan(0);
@@ -83,7 +81,6 @@ test.describe('Gist Integration', () => {
 }`;
 
     await homePage.typeInEditor(testSpec);
-    await homePage.waitForVisualizationUpdate();
 
     await homePage.openShareModal();
     await expect(homePage.page.locator('.share-modal')).toBeVisible();
@@ -113,7 +110,6 @@ test.describe('Gist Integration', () => {
       const loadButton = homePage.page.locator('.modal button:has-text("Load"), .modal button[type="submit"]');
       if (await loadButton.isVisible()) {
         await loadButton.click();
-        await homePage.waitForStableUI();
 
         await homePage.expectPageToBeLoaded();
       }
@@ -140,7 +136,6 @@ test.describe('Gist Integration', () => {
       const loadButton = homePage.page.locator('.modal button:has-text("Load"), .modal button[type="submit"]');
       if (await loadButton.isVisible()) {
         await loadButton.click();
-        await homePage.waitForStableUI();
 
         await homePage.expectPageToBeLoaded();
       }
@@ -194,7 +189,6 @@ test.describe('Gist Integration', () => {
       const loadButton = homePage.page.locator('.modal button:has-text("Load"), .modal button[type="submit"]');
       if (await loadButton.isVisible()) {
         await loadButton.click();
-        await homePage.waitForStableUI();
       }
     }
 
