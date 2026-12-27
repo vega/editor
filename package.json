@@ -101,7 +101,7 @@
     "build": "npm run clean && npm run vendor && npm run build:only",
     "build:only": "vite build",
     "preview": "vite preview",
-    "clean": "del-cli dist public/spec public/data",
+    "clean": "del-cli dist public/spec public/data public/images/examples/vg",
     "postbuild": "rsync --ignore-existing -r public/* dist",
     "generate-example-images": "scripts/generate-example-images.sh",
     "vendor": "scripts/vendor.sh",

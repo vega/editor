@@ -29,3 +29,6 @@ cp "/tmp/vega-lite-$VEGA_LITE_VERSION/examples/specs/"*.vl.json "$SPEC/vega-lite
 
 cp "/tmp/vega-lite-$VEGA_LITE_VERSION/site/_data/examples.json" "$SPEC/vega-lite/index.json"
 cp "/tmp/vega-$VEGA_VERSION/docs/_data/examples.json" "$SPEC/vega/index.json"
+
+echo "Copy Vega example thumbnails."
+node scripts/vendor-vega-images.js "/tmp/vega-$VEGA_VERSION/docs" public/images/examples/vg

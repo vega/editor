@@ -6,6 +6,7 @@ dist
 node_modules
 npm-debug.log*
 public/data/
+public/images/examples/vg/
 public/spec/
 stats.json
 .vite/
