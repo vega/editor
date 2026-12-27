@@ -1,5 +1,7 @@
 import {copyFile, mkdir, readFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';
+import {Buffer} from 'node:buffer';
+import process from 'node:process';
 import {loadImage} from 'canvas';
 
 const [docs, destination] = process.argv.slice(2);
@@ -19,7 +21,7 @@ for (const category of Object.values(examples)) {
       await loadImage(image);
       await copyFile(source, join(destination, `${name}.vg.png`));
     } catch (error) {
-      throw new Error(`Unable to copy thumbnail for Vega example ${name}: ${error.message}`);
+      throw new Error(`Unable to copy thumbnail for Vega example ${name}: ${error.message}`, {cause: error});
     }
   }
 }
