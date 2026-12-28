@@ -56,6 +56,14 @@ The Vega editor supports [React Developer Tools](https://github.com/facebook/rea
 
 Build images with `npm run generate-example-images`.
 
+## Pull request previews
+
+Maintainers can add the `preview` label to a PR targeting `master` to build and publish the editor to Cloudflare Pages. GitHub Actions posts a link in the PR and updates the same preview on subsequent pushes. Removing the label or closing the PR stops updates. The last deployment stays available until it is deleted from Cloudflare. Preview URLs are public by default.
+
+For one-time setup, create the `preview` label in GitHub and use a Cloudflare Pages Direct Upload project dedicated to editor previews. Choose a production branch name outside the `pr-<number>` pattern so those uploads are preview deployments.
+
+In the GitHub repository, create an `editor-preview` Actions environment. Under **Deployment branches and tags**, select **Selected branches and tags** and allow only the `master` branch. Add `CF_ACCOUNT_ID` and `CF_PAGES_PROJECT` as environment variables and `CF_API_TOKEN` as an environment secret with Cloudflare Pages Edit permission. After both workflows land on `master`, add the label to an open PR to test the setup.
+
 ## Contributing guidelines
 
 We welcome contributions and promptly review pull requests. For instructions about how to contribute, please follow the [Vega-Lite contributing guidelines](https://github.com/vega/vega-lite/blob/master/CONTRIBUTING.md).
