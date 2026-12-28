@@ -62,7 +62,13 @@ Maintainers can add the `preview` label to a PR targeting `master` to build and 
 
 For one-time setup, create the `preview` label in GitHub and use a Cloudflare Pages Direct Upload project dedicated to editor previews. Choose a production branch name outside the `pr-<number>` pattern so those uploads are preview deployments.
 
-In the GitHub repository, create an `editor-preview` Actions environment. Under **Deployment branches and tags**, select **Selected branches and tags** and allow only the `master` branch. Add `CF_ACCOUNT_ID` and `CF_PAGES_PROJECT` as environment variables and `CF_API_TOKEN` as an environment secret with Cloudflare Pages Edit permission. After both workflows land on `master`, add the label to an open PR to test the setup.
+In the GitHub repository, create an `editor-preview` Actions environment. Under **Deployment branches and tags**, select **Selected branches and tags** and allow only the `master` branch. Configure these settings in the environment.
+
+- `CF_ACCOUNT_ID` is an environment variable containing the Cloudflare account's hexadecimal ID.
+- `CF_PAGES_PROJECT` is an environment variable containing the Pages project name. For `vega-editor-preview.pages.dev`, use `vega-editor-preview`.
+- `CF_API_TOKEN` is an environment secret. Give it **Account → Cloudflare Pages → Edit** permission for the Cloudflare account that owns the project.
+
+After both workflows land on `master`, add the label to an open PR to test the setup.
 
 ## Contributing guidelines
 
