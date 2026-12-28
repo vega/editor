@@ -12,4 +12,4 @@ To avoid losing the specification you have written up until that point, open the
 
 ## Contributing
 
-See the [contributing guide](CONTRIBUTING.md) for local setup and testing.
+See the [local setup and testing instructions](CONTRIBUTING.md#development-setup).
