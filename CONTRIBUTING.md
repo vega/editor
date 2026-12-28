@@ -37,9 +37,9 @@ Restart the development server after linking. The version pickers (in Settings) 
 
 The Vega editor supports [React Developer Tools](https://github.com/facebook/react-devtools) and [Redux DevTools](https://github.com/zalmoxisus/redux-devtools-extension).
 
-## Building preview images
+## Example thumbnails
 
-Build images with `npm run generate-example-images`.
+`npm run vendor` copies gallery thumbnails from the same Vega and Vega-Lite releases as the example specs. The editor keeps an override in `scripts/thumbnail-overrides` for Pyramid Pie Chart because the release thumbnail's legend overlaps the pie.
 
 ## Pull request previews
 

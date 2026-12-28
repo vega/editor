@@ -4,6 +4,33 @@ set -e
 
 DATA=public/data
 SPEC=public/spec
+VEGA_LITE_IMAGES=public/images/examples/vl
+
+if [[ ${1:-} == --preview-thumbnails && -d "$VEGA_LITE_IMAGES" ]]; then
+  exit 0
+fi
+
+download_dir=$(mktemp -d)
+trap 'rm -rf "$download_dir"' EXIT
+
+VEGA_LITE_VERSION=$(scripts/version.sh vega-lite)
+vega_lite_dir="$download_dir/vega-lite-$VEGA_LITE_VERSION"
+
+download_vega_lite() {
+  curl -fsSL "https://github.com/vega/vega-lite/archive/refs/tags/v$VEGA_LITE_VERSION.tar.gz" -o "$download_dir/vl.tar.gz"
+  tar -xzf "$download_dir/vl.tar.gz" -C "$download_dir" "$@"
+}
+
+copy_vega_lite_images() {
+  node scripts/vendor-example-images.js "$SPEC/vega-lite/index.json" "$vega_lite_dir/examples/compiled" "$VEGA_LITE_IMAGES" vl
+}
+
+# Vega branch previews supply their own specs and data and skip npm's prepare step.
+if [[ ${1:-} == --preview-thumbnails ]]; then
+  download_vega_lite "vega-lite-$VEGA_LITE_VERSION/examples/compiled"
+  copy_vega_lite_images
+  exit 0
+fi
 
 echo "Copying data to '$DATA'."
 rm -rf "$DATA"
@@ -13,22 +40,19 @@ echo "Copy examples to '$SPEC'."
 
 # without v!
 VEGA_VERSION=$(node -p 'require("./package.json").dependencies["vega-cli"]')
-VEGA_LITE_VERSION=$(scripts/version.sh vega-lite)
-
-pushd /tmp
-curl "https://github.com/vega/vega/archive/refs/tags/v$VEGA_VERSION.tar.gz" -L -o vega.tar.gz
-curl "https://github.com/vega/vega-lite/archive/refs/tags/v$VEGA_LITE_VERSION.tar.gz" -L -o vl.tar.gz
-tar xzf vega.tar.gz "vega-$VEGA_VERSION/docs"
-tar xzf vl.tar.gz "vega-lite-$VEGA_LITE_VERSION/examples" "vega-lite-$VEGA_LITE_VERSION/site/_data"
-popd
+vega_docs="$download_dir/vega-$VEGA_VERSION/docs"
+curl -fsSL "https://github.com/vega/vega/archive/refs/tags/v$VEGA_VERSION.tar.gz" -o "$download_dir/vega.tar.gz"
+tar -xzf "$download_dir/vega.tar.gz" -C "$download_dir" "vega-$VEGA_VERSION/docs"
+download_vega_lite "vega-lite-$VEGA_LITE_VERSION/examples" "vega-lite-$VEGA_LITE_VERSION/site/_data"
 
 rm -rf "$SPEC"
 mkdir -p "$SPEC/vega" "$SPEC/vega-lite"
-cp "/tmp/vega-$VEGA_VERSION/docs/examples/"*.vg.json "$SPEC/vega"
-cp "/tmp/vega-lite-$VEGA_LITE_VERSION/examples/specs/"*.vl.json "$SPEC/vega-lite/"
+cp "$vega_docs/examples/"*.vg.json "$SPEC/vega"
+cp "$vega_lite_dir/examples/specs/"*.vl.json "$SPEC/vega-lite/"
 
-cp "/tmp/vega-lite-$VEGA_LITE_VERSION/site/_data/examples.json" "$SPEC/vega-lite/index.json"
-cp "/tmp/vega-$VEGA_VERSION/docs/_data/examples.json" "$SPEC/vega/index.json"
+cp "$vega_lite_dir/site/_data/examples.json" "$SPEC/vega-lite/index.json"
+cp "$vega_docs/_data/examples.json" "$SPEC/vega/index.json"
 
-echo "Copy Vega example thumbnails."
-node scripts/vendor-vega-images.js "/tmp/vega-$VEGA_VERSION/docs" public/images/examples/vg
+echo "Copy example thumbnails."
+node scripts/vendor-example-images.js "$SPEC/vega/index.json" "$vega_docs/examples/img" public/images/examples/vg vg
+copy_vega_lite_images

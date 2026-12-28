@@ -99,11 +99,11 @@
   "scripts": {
     "start": "vite",
     "build": "npm run clean && npm run vendor && npm run build:only",
+    "prebuild:only": "scripts/vendor.sh --preview-thumbnails",
     "build:only": "vite build",
     "preview": "vite preview",
-    "clean": "del-cli dist public/spec public/data public/images/examples/vg",
+    "clean": "del-cli dist public/spec public/data public/images/examples/vg public/images/examples/vl",
     "postbuild": "rsync --ignore-existing -r public/* dist",
-    "generate-example-images": "scripts/generate-example-images.sh",
     "vendor": "scripts/vendor.sh",
     "prepare": "npm run vendor",
     "prettierbase": "prettier '{src,public}/**/*.{css,html}'",
