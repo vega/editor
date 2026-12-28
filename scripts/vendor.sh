@@ -34,7 +34,8 @@ fi
 
 echo "Copying data to '$DATA'."
 rm -rf "$DATA"
-cp -R node_modules/vega-datasets/data/ "$DATA"
+mkdir -p "$DATA"
+cp -R node_modules/vega-datasets/data/. "$DATA/"
 
 echo "Copy examples to '$SPEC'."
 
