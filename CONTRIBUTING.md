@@ -39,7 +39,9 @@ The Vega editor supports [React Developer Tools](https://github.com/facebook/rea
 
 ## Example thumbnails
 
-`npm run vendor` copies gallery thumbnails from the same Vega and Vega-Lite releases as the example specs. The editor keeps an override in `scripts/thumbnail-overrides` for Pyramid Pie Chart because the release thumbnail's legend overlaps the pie.
+`npm run vendor` copies gallery thumbnails from the same Vega and Vega-Lite releases as the example specs.
+
+To override a release thumbnail, add a PNG under `scripts/thumbnail-overrides/` named `<example-name>.vg.png` for Vega or `<example-name>.vl.png` for Vega-Lite. Use the exact example name from the gallery index. Run `npm run vendor` and open the Editor's Examples gallery to check the result.
 
 ## Pull request previews
 

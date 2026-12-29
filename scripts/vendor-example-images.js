@@ -1,4 +1,4 @@
-import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Buffer} from 'node:buffer';
 import process from 'node:process';
@@ -14,6 +14,11 @@ const categories = extension === 'vl'
   : Object.values(gallery);
 const names = new Set(categories.flat().map(example => example.name));
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const overrideDir = join(import.meta.dirname, 'thumbnail-overrides');
+const overrides = new Set(await readdir(overrideDir).catch(error => {
+  if (error.code === 'ENOENT') return [];
+  throw error;
+}));
 
 await rm(destination, {recursive: true, force: true});
 
@@ -21,9 +26,8 @@ try {
   await mkdir(destination, {recursive: true});
   for (const name of names) {
     const filename = `${name}.${extension}.png`;
-    // The release thumbnail's legend overlaps the Pyramid Pie Chart.
-    const source = filename === 'arc_pie_pyramid.vl.png'
-      ? join(import.meta.dirname, 'thumbnail-overrides', filename)
+    const source = overrides.has(filename)
+      ? join(overrideDir, filename)
       : join(sourceDir, `${name}.png`);
     try {
       const image = await readFile(source);
