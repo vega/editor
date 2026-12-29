@@ -5,8 +5,9 @@ set -e
 DATA=public/data
 SPEC=public/spec
 VEGA_LITE_IMAGES=public/images/examples/vl
+mode=${1:-}
 
-if [[ ${1:-} == --preview-thumbnails && -d "$VEGA_LITE_IMAGES" ]]; then
+if [[ "$mode" == --preview-thumbnails && -d "$VEGA_LITE_IMAGES" ]]; then
   exit 0
 fi
 
@@ -16,9 +17,15 @@ trap 'rm -rf "$download_dir"' EXIT
 VEGA_LITE_VERSION=$(scripts/version.sh vega-lite)
 vega_lite_dir="$download_dir/vega-lite-$VEGA_LITE_VERSION"
 
-download_vega_lite() {
-  curl -fsSL "https://github.com/vega/vega-lite/archive/refs/tags/v$VEGA_LITE_VERSION.tar.gz" -o "$download_dir/vl.tar.gz"
-  tar -xzf "$download_dir/vl.tar.gz" -C "$download_dir" "$@"
+extract_vega_lite() {
+  local archive="$download_dir/vl.tar.gz"
+  # Vega's build-editor-preview.sh leaves the archive it used for the example specs here.
+  if [[ "$mode" == --preview-thumbnails && -f vega-lite.tar.gz ]]; then
+    archive=vega-lite.tar.gz
+  else
+    curl -fsSL "https://github.com/vega/vega-lite/archive/refs/tags/v$VEGA_LITE_VERSION.tar.gz" -o "$archive"
+  fi
+  tar -xzf "$archive" -C "$download_dir" "$@"
 }
 
 copy_vega_lite_images() {
@@ -26,8 +33,8 @@ copy_vega_lite_images() {
 }
 
 # Vega branch previews supply their own specs and data and skip npm's prepare step.
-if [[ ${1:-} == --preview-thumbnails ]]; then
-  download_vega_lite "vega-lite-$VEGA_LITE_VERSION/examples/compiled"
+if [[ "$mode" == --preview-thumbnails ]]; then
+  extract_vega_lite "vega-lite-$VEGA_LITE_VERSION/examples/compiled"
   copy_vega_lite_images
   exit 0
 fi
@@ -44,7 +51,7 @@ VEGA_VERSION=$(node -p 'require("./package.json").dependencies["vega-cli"]')
 vega_docs="$download_dir/vega-$VEGA_VERSION/docs"
 curl -fsSL "https://github.com/vega/vega/archive/refs/tags/v$VEGA_VERSION.tar.gz" -o "$download_dir/vega.tar.gz"
 tar -xzf "$download_dir/vega.tar.gz" -C "$download_dir" "vega-$VEGA_VERSION/docs"
-download_vega_lite "vega-lite-$VEGA_LITE_VERSION/examples" "vega-lite-$VEGA_LITE_VERSION/site/_data"
+extract_vega_lite "vega-lite-$VEGA_LITE_VERSION/examples" "vega-lite-$VEGA_LITE_VERSION/site/_data"
 
 rm -rf "$SPEC"
 mkdir -p "$SPEC/vega" "$SPEC/vega-lite"
