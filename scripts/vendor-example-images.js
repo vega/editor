@@ -4,6 +4,9 @@ import {Buffer} from 'node:buffer';
 import process from 'node:process';
 import {loadImage} from 'canvas';
 
+// Follow the gallery index so we ship only the thumbnails the editor displays.
+// Use the editor's filenames and validate each PNG here so missing or broken
+// images fail the build instead of leaving blank gallery tiles.
 const [index, sourceDir, destination, extension] = process.argv.slice(2);
 const gallery = JSON.parse(await readFile(index, 'utf8'));
 const categories = extension === 'vl'
