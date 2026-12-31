@@ -29,6 +29,17 @@ export const seedValidVegaLiteSpec = () => {
   localStorage.setItem('state', JSON.stringify({editorString: JSON.stringify(validSpec), parse: true, error: null}));
 };
 
+// jsdom does not implement native dialog opening/closing. The real modal
+// behavior is covered by Playwright; other unit tests only need its open state.
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+  };
+}
+
 // Set up global window objects
 Object.defineProperty(window, 'VEGA_DEBUG', {
   writable: true,

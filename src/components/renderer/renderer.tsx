@@ -1,16 +1,15 @@
 import * as React from 'react';
 import {Maximize} from 'react-feather';
-import {Portal} from 'react-portal';
 import type {Vega} from '../../utils/vega-runtime.js';
 import vegaTooltip from 'vega-tooltip';
 import {deepEqual} from 'vega-lite';
-import {KEYCODES, Mode, type View} from '../../constants/index.js';
+import {Mode, type View} from '../../constants/index.js';
 import {installWebGPU} from '../../utils/webgpu.js';
 import {dispatchingLogger} from '../../utils/logger';
 import {Popup} from '../popup/index.js';
 import './index.css';
 import {expressionInterpreter as vegaInterpreter} from 'vega-interpreter';
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {useNavigate, useLocation} from 'react-router-dom';
 
 export interface RendererProps {
@@ -61,6 +60,8 @@ export default function Renderer(props: RendererProps) {
 
   const chartRef = useRef<HTMLDivElement>(null);
   const portalChartRef = useRef<HTMLDivElement>(null);
+  const fullscreenDialogRef = useRef<HTMLDialogElement>(null);
+  const fullscreenButtonRef = useRef<HTMLButtonElement>(null);
   const activeView = useRef<View | null>(null);
 
   const prevPropsRef = useRef({
@@ -142,10 +143,6 @@ export default function Renderer(props: RendererProps) {
   // fullscreen keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.keyCode === KEYCODES.ESCAPE && size.fullscreen) {
-        setSize((s) => ({...s, fullscreen: false}));
-        closePortal();
-      }
       if (e.keyCode === 122 && (e.ctrlKey || e.metaKey)) {
         if (size.fullscreen) {
           setSize((s) => ({...s, fullscreen: false}));
@@ -168,6 +165,24 @@ export default function Renderer(props: RendererProps) {
       setSize((s) => ({...s, fullscreen: false}));
     }
   }, [location.pathname]);
+
+  // A native modal dialog enters the top layer without a separate portal.
+  // It makes the rest of the document inert, including for
+  // assistive technologies. Restore focus even if it was not inside the
+  // dialog when navigating out of fullscreen.
+  useLayoutEffect(() => {
+    const dialog = fullscreenDialogRef.current;
+    if (size.fullscreen && dialog) {
+      const previous = document.activeElement;
+      const restoreFocus =
+        previous instanceof HTMLElement && previous !== document.body ? previous : fullscreenButtonRef.current;
+      dialog.showModal();
+      return () => {
+        dialog.close();
+        if (restoreFocus?.isConnected) restoreFocus.focus();
+      };
+    }
+  }, [size.fullscreen]);
 
   const runAfter = useCallback(
     (df: any) => {
@@ -302,7 +317,13 @@ export default function Renderer(props: RendererProps) {
       setError?.({message: err?.message ?? String(err)});
       return;
     }
-    if (tooltipEnable && view === activeView.current) vegaTooltip(view);
+    if (tooltipEnable && view === activeView.current) {
+      // A tooltip appended to the body would be behind the modal's top layer.
+      vegaTooltip(
+        view,
+        size.fullscreen ? {id: 'vg-tooltip-fullscreen-element', styleId: 'vg-tooltip-fullscreen-style'} : undefined,
+      );
+    }
   }, [
     vega,
     finalizeView,
@@ -383,40 +404,52 @@ export default function Renderer(props: RendererProps) {
           </div>
         )}
       </div>
-      <div className="fullscreen-open">
-        <Popup content="Fullscreen" placement="left">
-          <Maximize
-            onClick={() => {
-              setSize((s) => ({...s, fullscreen: true}));
-              openPortal();
-            }}
-          />
-        </Popup>
-      </div>
+      <Popup content="Fullscreen" placement="left">
+        <button
+          type="button"
+          className="fullscreen-open"
+          ref={fullscreenButtonRef}
+          aria-label="Fullscreen"
+          onClick={() => {
+            setSize((s) => ({...s, fullscreen: true}));
+            openPortal();
+          }}
+        >
+          <Maximize />
+        </button>
+      </Popup>
       {size.fullscreen && (
-        <Portal>
-          <div className="fullscreen-chart">
-            <div className="chart" style={{backgroundColor}}>
-              <div ref={portalChartRef} style={chartStyle} />
-              {(responsiveWidth || responsiveHeight) && (
-                <div className="chart-resize-handle" onMouseDown={handleResizeMouseDown}>
-                  <svg width="10" height="10">
-                    <path d="M-2,13L13,-2 M-2,16L16,-2 M-2,19L19,-2" />
-                  </svg>
-                </div>
-              )}
-            </div>
-            <button
-              className="fullscreen-close"
-              onClick={() => {
-                setSize((s) => ({...s, fullscreen: false}));
-                closePortal();
-              }}
-            >
-              <span>Edit Visualization</span>
-            </button>
+        <dialog
+          className="fullscreen-chart"
+          ref={fullscreenDialogRef}
+          aria-label="Fullscreen visualization"
+          onCancel={(event) => {
+            event.preventDefault();
+            setSize((s) => ({...s, fullscreen: false}));
+            closePortal();
+          }}
+        >
+          <div className="chart" style={{backgroundColor}}>
+            <div ref={portalChartRef} style={chartStyle} />
+            {(responsiveWidth || responsiveHeight) && (
+              <div className="chart-resize-handle" onMouseDown={handleResizeMouseDown}>
+                <svg width="10" height="10">
+                  <path d="M-2,13L13,-2 M-2,16L16,-2 M-2,19L19,-2" />
+                </svg>
+              </div>
+            )}
           </div>
-        </Portal>
+          <button
+            className="fullscreen-close"
+            onClick={() => {
+              setSize((s) => ({...s, fullscreen: false}));
+              closePortal();
+            }}
+          >
+            <span>Edit Visualization</span>
+          </button>
+          <div id="vg-tooltip-fullscreen-element" className="vg-tooltip" />
+        </dialog>
       )}
     </>
   );
