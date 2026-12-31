@@ -37,9 +37,11 @@ Restart the development server after linking. The version pickers (in Settings) 
 
 The Vega editor supports [React Developer Tools](https://github.com/facebook/react-devtools) and [Redux DevTools](https://github.com/zalmoxisus/redux-devtools-extension).
 
-## Building preview images
+## Example thumbnails
 
-Build images with `npm run generate-example-images`.
+`npm run vendor` copies gallery thumbnails from the same Vega and Vega-Lite releases as the example specs.
+
+To override a release thumbnail, add a PNG under `scripts/thumbnail-overrides/` named `<example-name>.vg.png` for Vega or `<example-name>.vl.png` for Vega-Lite. Use the exact example name from the gallery index. Run `npm run vendor` and open the Editor's Examples gallery to check the result.
 
 ## Pull request previews
 
