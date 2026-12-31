@@ -78,7 +78,7 @@
     "vega-embed": "^7.5.0",
     "vega-functions": "^6.2.7",
     "vega-interpreter": "^2.3.7",
-    "vega-lite": "^6.5.0",
+    "vega-lite": "^6.6.0",
     "vega-schema-url-parser": "^3.0.2",
     "vega-selections": "^6.1.10",
     "vega-themes": "^3.0.0",
