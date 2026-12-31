@@ -1,8 +1,7 @@
 import {mkdir, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {Buffer} from 'node:buffer';
 import process from 'node:process';
-import {loadImage} from 'canvas';
+import {PNG} from 'pngjs';
 
 // Follow the gallery index so we ship only the thumbnails the editor displays.
 // Use the editor's filenames and validate each PNG here so missing or broken
@@ -13,7 +12,6 @@ const categories = extension === 'vl'
   ? Object.values(gallery).flatMap(group => Object.values(group))
   : Object.values(gallery);
 const names = new Set(categories.flat().map(example => example.name));
-const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const overrideDir = join(import.meta.dirname, 'thumbnail-overrides');
 const overrides = new Set(await readdir(overrideDir).catch(error => {
   if (error.code === 'ENOENT') return [];
@@ -31,10 +29,8 @@ try {
       : join(sourceDir, `${name}.png`);
     try {
       const image = await readFile(source);
-      if (!image.subarray(0, 8).equals(pngSignature)) {
-        throw new Error('not a PNG image');
-      }
-      await loadImage(image);
+      // Vega previews install the Editor with npm ci --ignore-scripts.
+      PNG.sync.read(image);
       await writeFile(join(destination, filename), image);
     } catch (error) {
       throw new Error(`Unable to copy thumbnail for ${name} (${extension}): ${error.message}`, {cause: error});
