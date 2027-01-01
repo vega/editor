@@ -29,7 +29,7 @@
     "gh-pages": "^6.3.0",
     "globals": "^17.15.0",
     "jsdom": "^31.3.0",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "playwright": "^1.66.1",
     "pngjs": "^7.0.0",
     "postinstall-postinstall": "^2.1.0",
