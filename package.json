@@ -76,7 +76,7 @@
     "typescript-eslint": "^8.76.0",
     "vega-cli": "6.5.0",
     "vega-datasets": "^3.3.1",
-    "vega-embed": "^7.5.0",
+    "vega-embed": "^8.0.2",
     "vega-functions": "^6.2.7",
     "vega-interpreter": "^2.3.7",
     "vega-lite": "^6.6.0",
