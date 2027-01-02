@@ -2,6 +2,7 @@ import * as defaultVega from 'vega';
 import defaultSchema from 'vega/vega-schema.json';
 import addProjections from './addProjections.js';
 import {fetchRelease, isExactVersion} from './release.js';
+import {addSankeyTransforms, extendSchemaWithSankey} from './sankey.js';
 import {createValidator} from './validate.js';
 
 export type Vega = typeof defaultVega;
@@ -13,14 +14,23 @@ export function isSupportedVersion(version: unknown): version is string {
   return isExactVersion(version, '>=5.8.0', invalidBuilds);
 }
 
-export function createRuntime(vega: Vega, schema: object) {
-  const validate = createValidator(schema);
+export function createRuntime(vega: Vega, schema: object, {includeSankey = false} = {}) {
+  const runtimeSchema = includeSankey ? extendSchemaWithSankey(schema) : schema;
+  const validate = createValidator(runtimeSchema);
   addProjections(vega.projection);
+  if (includeSankey) {
+    addSankeyTransforms(vega);
+  }
   const major = vega.version.split('.')[0];
-  return {vega, schema, schemaUrl: `https://vega.github.io/schema/vega/v${major}.json`, validate};
+  return {
+    vega,
+    schema: runtimeSchema,
+    schemaUrl: `https://vega.github.io/schema/vega/v${major}.json`,
+    validate,
+  };
 }
 
-export const defaultRuntime = createRuntime(defaultVega, defaultSchema);
+export const defaultRuntime = createRuntime(defaultVega, defaultSchema, {includeSankey: true});
 export type VegaRuntime = typeof defaultRuntime;
 
 export async function loadVegaRelease(version: string): Promise<VegaRuntime> {

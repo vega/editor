@@ -80,6 +80,7 @@
     "vega-functions": "^6.2.7",
     "vega-interpreter": "^2.3.7",
     "vega-lite": "^6.6.0",
+    "vega-sankey": "^1.0.0",
     "vega-schema-url-parser": "^3.0.2",
     "vega-selections": "^6.1.10",
     "vega-themes": "^3.0.0",

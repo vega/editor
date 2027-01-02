@@ -34,7 +34,7 @@ const library: Library<VegaRuntime> = {
   isSupportedVersion,
   getVersion: ({vega}) => vega.version,
   loadRelease: (version) => loadVegaRelease(version),
-  createRuntime,
+  createRuntime: (vega, schema) => createRuntime(vega, schema, {includeSankey: true}),
 };
 
 export function useVegaRuntime() {
