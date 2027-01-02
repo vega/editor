@@ -50,6 +50,18 @@ const getLinkedVegaPackages = (): Map<string, {entry: string; srcDir: string}> =
 };
 
 const linkedPackages = getLinkedVegaPackages();
+const sankeyPackagePath = resolve(nodeModulesPath, 'vega-sankey');
+const normalizeModulePath = (modulePath: string) => modulePath.replace(/[?#].*$/, '').replaceAll('\\', '/');
+const sankeyRealRoot = existsSync(sankeyPackagePath) ? normalizeModulePath(realpathSync(sankeyPackagePath)) : null;
+
+export function isSankeyImporter(importer: string | undefined, sankeyRoot: string | null = sankeyRealRoot): boolean {
+  if (!importer) return false;
+  const normalized = normalizeModulePath(importer);
+  if (normalized.includes('/vega-sankey/')) return true;
+  if (!sankeyRoot) return false;
+  const root = normalizeModulePath(sankeyRoot).replace(/\/+$/, '');
+  return normalized === root || normalized.startsWith(`${root}/`);
+}
 
 function createVegaHMRPlugin() {
   return {
@@ -64,9 +76,11 @@ function createVegaHMRPlugin() {
     },
 
     // Make each linked package's entry module accept
-    // updates for the whole package tree, so propagation stops there
+    // updates for the whole package tree, so propagation stops there.
+    // Skip vega-sankey so linked edits trigger a clean reload and never split its WeakMap registry.
     transform(code: string, id: string) {
       for (const [packageName, {entry}] of linkedPackages) {
+        if (packageName === 'vega-sankey') continue;
         if (id === entry) {
           return {
             code: `${code}
@@ -98,6 +112,11 @@ export default defineConfig({
         // Vega re-exports its scenegraph, including the renderer registry used by WebGPU.
         if (!process.env.VITEST && source === 'vega-scenegraph' && importer?.includes('/vega-webgpu/')) {
           return this.resolve('vega', importer, {skipSelf: false});
+        }
+        // Vega re-exports vega-dataflow and vega-util, including the tuple ID symbol used by transforms.
+        // Resolve from editorEntry so symlinked or renamed vega-sankey checkouts share the editor's Vega runtime too.
+        if ((source === 'vega-dataflow' || source === 'vega-util') && isSankeyImporter(importer)) {
+          return this.resolve('vega', editorEntry, {skipSelf: false});
         }
         const building = this.environment.mode === 'build';
         if (source === vegaSchemaImport && linkedPackages.has('vega')) {
